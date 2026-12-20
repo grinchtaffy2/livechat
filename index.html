@@ -6,23 +6,13 @@
 
 <meta name="robots" content="noindex, nofollow">
 
-<script>
-
-(()=>{const endpoint='https://livechat-ai.codingboy-ca.workers.dev/maintenance/status';let busy=null,last=0,leaving=false;
-
-window.lcEnterMaintenance=()=>{if(leaving)return;leaving=true;window.lcMaintenanceLeaving=true;try{if(typeof db!=='undefined'&&db)db.goOffline()}catch{}try{if(typeof primaryDb!=='undefined'&&primaryDb)primaryDb.goOffline()}catch{}try{for(const app of window.firebase?.apps||[])app.database().goOffline()}catch{}location.replace('./maintenance.html')};
-
-function check(force=false){if(leaving)return Promise.resolve(true);if(busy)return busy;if(!force&&Date.now()-last<60000)return Promise.resolve(false);last=Date.now();busy=(async()=>{const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),3000);try{const r=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:ac.signal});const state=await r.json();if(state.paused===true){window.lcEnterMaintenance();return true}}catch{}finally{clearTimeout(timer)}return false})().finally(()=>{busy=null});return busy;}
-
-window.lcMaintenanceCheck=check;window.lcPauseReady=check(true);setInterval(check,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});window.addEventListener('online',()=>check());})();
-
-</script>
+<script>window.lcEnterMaintenance=function(){};window.lcMaintenanceCheck=function(){return Promise.resolve(false)};window.lcPauseReady=Promise.resolve(false);</script>
 
 <meta charset="UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>Real-Time Messaging App</title>
+<title>Grinchtaffy Livechat</title>
 
 <link id="livechat-default-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22night%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20stop-color%3D%22%23272176%22%2F%3E%3Cstop%20offset%3D%220.52%22%20stop-color%3D%22%236b50e9%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2306b6d4%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22speech%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%0A%20%20%20%20%20%20%3Cstop%20stop-color%3D%22%23e1fdff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%22118%22%20height%3D%22118%22%20rx%3D%2232%22%20fill%3D%22url%28%23night%29%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22104%22%20cy%3D%2226%22%20r%3D%2216%22%20fill%3D%22%23fff%22%20opacity%3D%22.10%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M29%2040c0-11%209-20%2020-20h36c11%200%2020%209%2020%2020v33c0%2011-9%2020-20%2020H55L30%20107V88c-6-4-9-10-9-17V47c0-3%203-7%208-7z%22%20fill%3D%22url%28%23speech%29%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M56%2043l5.8%2013.2L75%2062l-13.2%205.8L56%2081l-5.8-13.2L37%2062l13.2-5.8z%22%20fill%3D%22%236049e2%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M82%2035l2.5%207.5L92%2045l-7.5%202.5L82%2055l-2.5-7.5L72%2045l7.5-2.5z%22%20fill%3D%22%23089fcb%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2286%22%20cy%3D%2277%22%20r%3D%225%22%20fill%3D%22%231dbab4%22%2F%3E%0A%20%20%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%22118%22%20height%3D%22118%22%20rx%3D%2232%22%20fill%3D%22none%22%20stroke%3D%22%23c9c6ff%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%222%22%2F%3E%0A%3C%2Fsvg%3E">
 
@@ -4094,7 +4084,7 @@ var cached = {};
 
 try { cached = JSON.parse(localStorage.getItem('chatapp.cachedPrefs.signedout') || '{}') || {}; } catch (_) {}
 
-var theme = localStorage.getItem('chatapp.theme') || cached.theme || (cached.darkMode ? 'dark' : '');
+var theme = localStorage.getItem('chatapp.theme') || cached.theme || 'dark';
 
 if (!theme) return;
 
@@ -5438,7 +5428,7 @@ oninput="onCustomStatusInput(event)" onkeydown="onEmojiFieldKeydown(event)">
 
 <h3>Create Server</h3>
 
-<p style="margin-top:0; font-size:12px;">You'll be the <b>owner</b>. Pick friends to invite — they choose whether to join. Up to 30 members total.</p>
+<p style="margin-top:0; font-size:12px;">You'll be the <b>owner</b>. Pick friends to invite — they choose whether to join.</p>
 
 <input type="text" id="group-name-input" placeholder="Server Name" style="margin-bottom: 12px;">
 
@@ -5666,13 +5656,13 @@ oninput="onCustomStatusInput(event)" onkeydown="onEmojiFieldKeydown(event)">
 
 <p class="lc-auth-help" id="lc-auth-switch-text">New to LiveChat? <button type="button" class="lc-auth-link" onclick="lcAuthMode('signup')">Create a free account</button></p>
 
-<div class="lc-auth-divider"><span>or</span></div>
+<div class="lc-auth-divider" style="display:none"><span>or</span></div>
 
-<button type="button" id="google-login-btn" class="lc-google-auth-btn" onclick="signInWithGoogle()"><svg class="lc-google-logo" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.14.76-4.59l-7.98-6.2A23.96 23.96 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> <span id="lc-google-auth-label">Log in or sign up with Google</span></button>
+<button type="button" id="google-login-btn" style="display:none" class="lc-google-auth-btn" onclick="signInWithGoogle()"><svg class="lc-google-logo" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.8 7.18l7.73 6C44.38 38.03 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.14.76-4.59l-7.98-6.2A23.96 23.96 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg> <span id="lc-google-auth-label">Log in or sign up with Google</span></button>
 
-<p style="margin:7px 0;color:#737a87;font-size:12px;line-height:1.4;">Already have an account? Link Google in Settings → My Account.</p>
+<p style="display:none;margin:7px 0;color:#737a87;font-size:12px;line-height:1.4;">Already have an account? Link Google in Settings → My Account.</p>
 
-<div class="author-tag">made by grinchtaffy</div>
+<div class="author-tag">made by Grinchtaffy</div>
 
 </div>
 
@@ -7584,7 +7574,7 @@ el('lc-auth-login-tab').setAttribute('aria-pressed',String(!signup));
 
 el('lc-auth-signup-tab').setAttribute('aria-pressed',String(signup));
 
-el('lc-auth-intro').textContent=signup?'Create an account with a username, email, or Google.':'Already have an account? Log in below. New here? Choose Create account.';
+el('lc-auth-intro').textContent=signup?'Create an account with a username or email.':'Already have an account? Log in below. New here? Choose Create account.';
 
 el('lc-auth-user-label').textContent='Username or email';
 
@@ -7784,7 +7774,7 @@ const gl = document.getElementById('groups-list'); if (gl) gl.innerHTML = '';
 
 const rl = document.getElementById('requests-list'); if (rl) rl.innerHTML = '';
 
-document.title = 'Real-Time Messaging App';
+document.title = 'Grinchtaffy Livechat';
 
 if (typeof resetAccountScopedTransientUi === 'function') resetAccountScopedTransientUi();
 
@@ -9438,7 +9428,7 @@ if (currentUser && auth?.currentUser?.uid === currentUser.uid) console.warn('Unr
 
 let customTabTitle = ''; // user-set base title (from settings); empty = default
 
-function baseTabTitle() { return customTabTitle && customTabTitle.trim() ? customTabTitle.trim() : 'Real-Time Messaging App'; }
+function baseTabTitle() { return customTabTitle && customTabTitle.trim() ? customTabTitle.trim() : 'Grinchtaffy Livechat'; }
 
 function updateTabTitle() {
 
@@ -9760,7 +9750,7 @@ return true;
 
 // ================= APP SETTINGS / PREFERENCES =================
 
-const DEFAULT_PREFS = { allowChessChallenges: true, showFriendChessPreview: false, showOfflineOverlay: true, darkMode: false, theme: 'light', showRoleBadges: false, textSize: 'normal', notifEnabled: true, notifScope: 'all', notifPreview: true, sound: true, enterToSend: true, readReceipts: true, tabTitle: '', favicon: '', keybinds: [], dataSaver: false, autoFit: true, keySounds: false, sharedKeyOwners: [], miniPlayerEnabled: true, activeSharedKeyOwner: null, gifsEnabled: true, aiThinking: 'medium', aiModel: 'smart', messageLimit: 50, membersPanelVisible: true, serverIconsMode:'names', tagPromptsEnabled:true, showAdoptedTag:true, showOldSettingsButton:true, classicSettingsShortcutHidden:false, ringtone:'melody', messageTone:'sms', messageVolume:55, callGraceDirectMin:6, callGraceRelayMin:4, tagDecisions:{} };
+const DEFAULT_PREFS = { allowChessChallenges: true, showFriendChessPreview: false, showOfflineOverlay: true, darkMode: true, theme: 'dark', showRoleBadges: false, textSize: 'normal', notifEnabled: false, notifScope: 'all', notifPreview: true, sound: true, enterToSend: true, readReceipts: true, tabTitle: '', favicon: '', keybinds: [], dataSaver: false, autoFit: true, keySounds: false, sharedKeyOwners: [], miniPlayerEnabled: true, activeSharedKeyOwner: null, gifsEnabled: true, aiThinking: 'medium', aiModel: 'smart', messageLimit: 50, membersPanelVisible: true, serverIconsMode:'names', tagPromptsEnabled:true, showAdoptedTag:true, showOldSettingsButton:true, classicSettingsShortcutHidden:false, ringtone:'discord-call', messageTone:'discord-message', messageVolume:55, callGraceDirectMin:6, callGraceRelayMin:4, tagDecisions:{} };
 
 let appPrefs = Object.assign({}, DEFAULT_PREFS);
 
