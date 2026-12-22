@@ -234,6 +234,12 @@ window.promptTimedBan = function (uid, username) {
     if (el !== fresh) return;
     fresh = null;
     if (el.selectionStart !== el.selectionEnd) return;   // you highlighted something, leave it
+    // Only jump to the end when the click is in the empty space after the text; otherwise stay where you clicked.
+    const c = getComputedStyle(el), pen = document.createElement('canvas').getContext('2d');
+    pen.font = c.fontStyle + ' ' + c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+    const shown = el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value;
+    const textEnd = el.getBoundingClientRect().left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft) + pen.measureText(shown).width;
+    if (e.clientX <= textEnd) return;
     try { el.setSelectionRange(el.value.length, el.value.length); }
     catch (x) { const v = el.value; el.value = ''; el.value = v; }
   }, true);
