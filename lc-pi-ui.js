@@ -49,7 +49,7 @@
   };
 
   window.signUp = async function () {
-    const username = $('auth-username').value.trim().toLowerCase();
+    const username = $('auth-username').value.trim();
     let prefix = $('auth-email-prefix').value.trim().toLowerCase();
     const pw = $('auth-password').value, pw2 = $('auth-password2').value;
     showErr('');
@@ -58,8 +58,8 @@
       if ('@' + b !== DOMAIN) return showErr('Your email must end with ' + DOMAIN);
       prefix = a;
     }
-    if (!/^[a-z0-9_-]{2,32}$/.test(username)) return showErr('Username must be 2-32 letters, numbers, _ or -.');
-    if (!/^[a-z0-9._+-]{1,64}$/.test(prefix)) return showErr('Type only the first part of your school email, like jk4860.');
+    if (!/^[A-Za-z0-9_-]{2,32}$/.test(username)) return showErr('Username must be 2-32 letters, numbers, _ or -.');
+    if (!/^[a-z0-9._+-]{1,64}$/.test(prefix)) return showErr('Type only the first part of your school email, like xx####.');
     if (pw.length < 8) return showErr('Password must be at least 8 characters.');
     if (pw !== pw2) return showErr('The two passwords do not match.');
     try { await window.LCAuth.signUpWithDetails(username, prefix + DOMAIN, pw); }
