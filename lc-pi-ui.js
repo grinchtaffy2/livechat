@@ -248,7 +248,8 @@ window.promptTimedBan = function (uid, username) {
 // ----- Keep saved-password (autofill) boxes the same colour as the others -----
 (function () {
   const st = document.createElement('style');
-  st.textContent = '#auth-screen input:-webkit-autofill,#auth-screen input:-webkit-autofill:hover,#auth-screen input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#1c2030}'
-    + 'body.dark #auth-screen input:-webkit-autofill,body.dark #auth-screen input:-webkit-autofill:hover,body.dark #auth-screen input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #232735 inset;-webkit-text-fill-color:#e7e9f0;caret-color:#e7e9f0}';
+  // Stops the browser's white autofill paint from ever fading in, whatever the theme is.
+  st.textContent = 'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active'
+    + '{transition:background-color 600000s 0s,color 600000s 0s!important}';
   document.head.appendChild(st);
 })();
