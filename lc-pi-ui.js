@@ -244,3 +244,11 @@ window.promptTimedBan = function (uid, username) {
     catch (x) { const v = el.value; el.value = ''; el.value = v; }
   }, true);
 })();
+
+// ----- Keep saved-password (autofill) boxes the same colour as the others -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#auth-screen input:-webkit-autofill,#auth-screen input:-webkit-autofill:hover,#auth-screen input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#1c2030}'
+    + 'body.dark #auth-screen input:-webkit-autofill,body.dark #auth-screen input:-webkit-autofill:hover,body.dark #auth-screen input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #232735 inset;-webkit-text-fill-color:#e7e9f0;caret-color:#e7e9f0}';
+  document.head.appendChild(st);
+})();
