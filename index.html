@@ -15560,6 +15560,8 @@ return publicUsernameFor(uid, groupId, fallback);
 }
 
 function cmdKickOrBan(groupId, rest, ban) {
+let lcBanMinutes = 0;
+if (ban) { const m = rest.trim().match(/^(\S+)\s+(\d+)(\s+.*)?$/); if (m) { lcBanMinutes = Math.min(parseInt(m[2], 10), 43200); rest = m[1] + (m[3] || ''); } }
 
 const [name, reason] = splitFirstWord(rest);
 
@@ -15585,7 +15587,7 @@ const writes = {
 
 };
 
-if (ban) writes[`groups/${groupId}/banned/${uid}`] = { username: bannedUsername, at: firebase.database.ServerValue.TIMESTAMP };
+if (ban) writes[`groups/${groupId}/banned/${uid}`] = { username: bannedUsername, at: firebase.database.ServerValue.TIMESTAMP, until: lcBanMinutes ? Date.now() + lcBanMinutes * 60000 : null };
 
 db.ref().update(writes).then(() => {
 
@@ -15621,13 +15623,13 @@ if (!uid) return showToast('No member called "' + name + '".');
 
 if (!canModerateTarget(groupId, uid)) return showToast("You can't mute that member.");
 
-minutes = Math.max(1, Math.min(minutes, 1440));
+minutes = Math.min(minutes, 43200);
 
-const until = Date.now() + minutes * 60000;
+const until = Date.now() + (minutes || 52560000) * 60000;   // 0 = until unmuted
 
 db.ref(`groups/${groupId}/members/${uid}/mutedUntil`).set(until)
 
-.then(() => postSystem(groupId, '🔇 ' + moderationUsername(groupId, uid) + ' was muted for ' + minutes + ' min by ' + myUsername, 'mod'))
+.then(() => postSystem(groupId, '🔇 ' + moderationUsername(groupId, uid) + ' was muted ' + (minutes ? 'for ' + minutes + ' min' : 'until unmuted') + ' by ' + myUsername, 'mod'))
 
 .catch(err => { console.warn('Mute failed:', err); showToast('Could not mute: ' + ((err && err.message) || 'permission denied.')); });
 
@@ -16809,7 +16811,7 @@ logs.forEach(l => {
 
 const row = document.createElement('div'); row.className = 'admin-row';
 
-const when = l.at ? new Date(l.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const when = l.at ? new Date(l.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', hour12: true, minute: '2-digit' }) : '';
 
 const icon = l.callType === 'video' ? '📹' : '📞';
 
@@ -16903,7 +16905,7 @@ partKeys.forEach(k => { gBytes += (adminRecordings[k].bytes || 0); gSecs += (adm
 
 totalBytes += gBytes;
 
-const when = first.at ? new Date(first.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const when = first.at ? new Date(first.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', hour12: true, minute: '2-digit' }) : '';
 
 const card = document.createElement('div'); card.className = 'admin-row';
 
@@ -21407,7 +21409,7 @@ return;
 
 const isMe = msg.sender === currentUser.uid;
 
-const timeString = new Date(msg.timestamp || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+const timeString = new Date(msg.timestamp || Date.now()).toLocaleTimeString([], {hour: '2-digit', hour12: true, minute:'2-digit'});
 
 // Interactive cards (poll / checklist / rating / rsvp)
 
@@ -30239,7 +30241,7 @@ head.appendChild(tag);
 
 const time = document.createElement('span');
 
-time.innerText = m.timestamp ? new Date(m.timestamp).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+time.innerText = m.timestamp ? new Date(m.timestamp).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit', hour12: true,minute:'2-digit'}) : '';
 
 head.appendChild(time);
 
@@ -31573,7 +31575,7 @@ box.innerHTML = '';
 
 rows.forEach(({ key, v }) => {
 
-const when = v.at ? new Date(v.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const when = v.at ? new Date(v.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', hour12: true, minute: '2-digit' }) : '';
 
 const row = document.createElement('div'); row.className = 'admin-call-card';
 
@@ -34272,6 +34274,7 @@ const mins=Number(raw);
 if(!Number.isFinite(mins)||mins<0){ showToast('Enter a valid number of minutes.'); return; }
 
 const expiresAt=mins>0 ? Date.now()+Math.round(mins*60000) : null;
+if(!expiresAt && !confirm('Are you sure? Permanently banning '+username+' deletes their accounts, messages and the servers they made, and blocks their email. This cannot be undone.')) return;
 
 // Save the bans separately from live presence: admins cannot write someone else's
 
@@ -35925,7 +35928,7 @@ async function imageThumbnail(file){return new Promise(resolve=>{const r=new Fil
 
 async function aiAuthHeaders(){if(!auth?.currentUser)throw new Error('Please log in again.');const token=await auth.currentUser.getIdToken(false);return {'Authorization':'Bearer '+token,'Content-Type':'application/json'};}
 
-async function refreshAiUsage(){const left=document.getElementById('ai-requests-left'),sub=document.getElementById('ai-usage-sub');if(left)left.textContent='—';if(!aiWorkerConfigured()){if(sub)sub.textContent='Set your Cloudflare Worker URL first.';return;}try{const h=await aiAuthHeaders();delete h['Content-Type'];const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/usage',{headers:h,cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'usage failed');if(left)left.textContent=d.remaining==null?'∞':String(d.remaining);if(sub)sub.textContent=(d.used||0)+' of '+(d.limit??'∞')+' used · resets '+new Date(d.resetsAt||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}catch(e){if(sub)sub.textContent='Could not read request usage.';}}
+async function refreshAiUsage(){const left=document.getElementById('ai-requests-left'),sub=document.getElementById('ai-usage-sub');if(left)left.textContent='—';if(!aiWorkerConfigured()){if(sub)sub.textContent='Set your Cloudflare Worker URL first.';return;}try{const h=await aiAuthHeaders();delete h['Content-Type'];const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/usage',{headers:h,cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'usage failed');if(left)left.textContent=d.remaining==null?'∞':String(d.remaining);if(sub)sub.textContent=(d.used||0)+' of '+(d.limit??'∞')+' used · resets '+new Date(d.resetsAt||Date.now()).toLocaleTimeString([],{hour:'numeric', hour12: true,minute:'2-digit'});}catch(e){if(sub)sub.textContent='Could not read request usage.';}}
 
 async function askAiAssistant(){
 
@@ -37781,7 +37784,7 @@ function lcSavedContacts(){try{const x=JSON.parse(localStorage.getItem(lcContact
 
 function lcEmailAddress(v){const s=String(v||'');return s.match(/<([^>]+)>/)?.[1]||s.match(/[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0]||'';}
 
-function lcMailWhen(timestamp){return timestamp?new Date(timestamp).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';}
+function lcMailWhen(timestamp){return timestamp?new Date(timestamp).toLocaleString([],{month:'short',day:'numeric',hour:'numeric', hour12: true,minute:'2-digit'}):'';}
 
 function lcMailCleanText(input){
 
@@ -45497,7 +45500,7 @@ let state=blank(), uid='', dialog=null,body=null,sidebar=null,loading=false,erro
 
 const fmt=(v,n=1)=>Number(v).toFixed(n).replace(/\.0+$/,'');const percent=x=>Number.isFinite(Number(x))&&x!==null&&x!==''?fmt(x)+'%':'N/A';
 
-const stamp=x=>x?new Date(x).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Never';
+const stamp=x=>x?new Date(x).toLocaleString([], {month:'short',day:'numeric',hour:'numeric', hour12: true,minute:'2-digit'}):'Never';
 
 const dateOnly=x=>{const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleDateString([], {month:'short',day:'numeric'}):String(x||'');};
 
@@ -47499,7 +47502,7 @@ if (firebase.auth().currentUser) start(firebase.auth().currentUser);
 
 </script>
 
-<footer id="lc-livechat-legal-footer" aria-label="LiveChat website links"><span class="lc-footer-copyright">© 2026 Grinchtaffy LiveChat</span><a href="https://grinchtaffy1.github.io/" target="_blank" rel="noopener noreferrer">Homepage</a><a href="https://grinchtaffy1.github.io/terms-of-agreement/" target="_blank" rel="noopener noreferrer">Terms &amp; Privacy</a><a href="mailto:codingboy.ca@gmail.com">Contact</a></footer>
+<footer id="lc-livechat-legal-footer" aria-label="LiveChat website links"><span class="lc-footer-copyright">© 2026 Grinchtaffy LiveChat</span><a href="./" target="_blank" rel="noopener noreferrer">Homepage</a><a href="./terms-of-agreement/" target="_blank" rel="noopener noreferrer">Terms &amp; Privacy</a><a href="mailto:codingboy.ca@gmail.com">Contact</a></footer>
 
 <script id="lc-admin-schedule-app">
 
@@ -47519,7 +47522,7 @@ const parseDay=s=>{const a=String(s).split('-').map(Number);return new Date(a[0]
 
 const dateLabel=s=>parseDay(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 
-const hourLabel=min=>min<0?'All day':new Date(2026,0,1,Math.floor(min/60),min%60).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const hourLabel=min=>min<0?'All day':new Date(2026,0,1,Math.floor(min/60),min%60).toLocaleTimeString([],{hour:'numeric', hour12: true,minute:'2-digit'});
 
 const colors={work:'#8d83ff',school:'#35b9c5',personal:'#f3b76b',other:'#a5bb94'};
 
@@ -48385,7 +48388,7 @@ return line;
 
 }
 
-function lcRenderAppMessage(key,msg){const app=LC_SERVER_APPS[msg.botApp];if(!app||msg.sender!=='lc-app-'+msg.botApp)return false;currentMessages[key]=msg;maybeInsertDateDivider(msg.timestamp);const wrap=lcAppNode('div',undefined,'msg-container received lc-app-message');wrap.id='msg-wrapper-'+key;const av=lcAppNode('div',app.icon,'msg-avatar lc-app-avatar');const content=lcAppNode('div',undefined,'lc-app-message-content');const header=lcAppNode('div',undefined,'lc-app-message-header');header.append(lcAppNode('strong',app.name),lcAppNode('span','APP','lc-app-tag'),lcAppNode('small',new Date(msg.timestamp||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));const invocation=lcAppInvocationLine(msg);if(invocation)content.append(invocation);content.append(header);
+function lcRenderAppMessage(key,msg){const app=LC_SERVER_APPS[msg.botApp];if(!app||msg.sender!=='lc-app-'+msg.botApp)return false;currentMessages[key]=msg;maybeInsertDateDivider(msg.timestamp);const wrap=lcAppNode('div',undefined,'msg-container received lc-app-message');wrap.id='msg-wrapper-'+key;const av=lcAppNode('div',app.icon,'msg-avatar lc-app-avatar');const content=lcAppNode('div',undefined,'lc-app-message-content');const header=lcAppNode('div',undefined,'lc-app-message-header');header.append(lcAppNode('strong',app.name),lcAppNode('span','APP','lc-app-tag'),lcAppNode('small',new Date(msg.timestamp||Date.now()).toLocaleTimeString([],{hour:'2-digit', hour12: true,minute:'2-digit'})));const invocation=lcAppInvocationLine(msg);if(invocation)content.append(invocation);content.append(header);
 
 if(msg.type==='poll'){const holder=lcAppNode('div',undefined,'interactive-holder');holder.append(buildInteractiveCard(msg,key,true));content.append(holder);}else if(msg.type==='ship'){const holder=lcAppNode('div',undefined,'lc-app-message-text');if(msg.text)holder.append(lcAppNode('div',msg.text,'lc-app-message-text'));const img=document.createElement('img');img.className='lc-ship-image';img.alt='Ship result';img.decoding='async';img.loading='lazy';holder.append(img);content.append(holder);lcRenderShipImage(msg,img).catch(()=>{img.replaceWith(lcAppNode('div',(msg.ship?.n1||'Member')+' + '+(msg.ship?.n2||'Member')+' = '+(msg.ship?.score||0)+'%','lc-app-message-text'));});}else content.append(lcAppNode('div',msg.text||'','lc-app-message-text'));
 

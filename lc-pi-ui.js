@@ -111,3 +111,130 @@
   });
   window.lcAuthMode('login');
 })();
+
+// ----- Owner's ban and mute box -----
+window.promptTimedBan = function (uid, username) {
+  const toast = m => window.showToast ? window.showToast(m) : alert(m);
+  if (!uid) return toast('No account called ' + username + '.');
+  const old = document.getElementById('lc-punish'); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'lc-punish';
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center';
+  const radio = (v, t) => '<label style="display:block;margin:4px 0"><input type="radio" name="lcp-kind" value="' + v + '" style="width:auto"> ' + t + '</label>';
+  const check = (v, t, on) => '<label style="display:block;margin:4px 0"><input type="checkbox" value="' + v + '" style="width:auto"' + (on ? ' checked' : '') + '> ' + t + '</label>';
+  box.innerHTML = '<div style="background:#1e2235;color:#fff;border-radius:12px;padding:18px;width:min(320px,92vw);max-height:92vh;overflow:auto">'
+    + '<h3 id="lcp-title" style="margin:0 0 8px"></h3>'
+    + radio('ban', 'Ban') + radio('mute', 'Mute') + radio('permban', 'Perm ban') + radio('permmute', 'Perm mute')
+    + '<div id="lcp-timer" style="margin:8px 0">Timer: <input id="lcp-num" type="number" min="1" value="60" style="width:80px"> <select id="lcp-unit" style="width:auto"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select></div>'
+    + '<hr>' + check('user', 'User', true) + check('email', 'Email') + check('device', 'Device') + check('ip', 'IP (can block a whole school network)')
+    + '<button id="lcp-go" type="button"></button> <button id="lcp-lift" type="button">Remove bans and mutes</button> <button id="lcp-no" type="button">Cancel</button></div>';
+  document.body.appendChild(box);
+  const q = s => box.querySelector(s), kind = () => q('input[name=lcp-kind]:checked').value;
+  q('#lcp-title').textContent = username;
+  const show = () => { q('#lcp-timer').style.display = kind().startsWith('perm') ? 'none' : 'block'; q('#lcp-go').textContent = { ban: 'Ban', mute: 'Mute', permban: 'Perm ban', permmute: 'Perm mute' }[kind()]; };
+  q('input[value=ban]').checked = true; show();
+  box.querySelectorAll('input[name=lcp-kind]').forEach(r => r.onchange = show);
+  q('#lcp-no').onclick = () => box.remove();
+  q('#lcp-lift').onclick = async () => { try { await window.LCApi('/api/admin/unpunish', { uid }); box.remove(); toast('Bans and mutes removed.'); } catch (e) { toast(e.message); } };
+  q('#lcp-go').onclick = async () => {
+    const data = { uid, kind: kind(), minutes: Number(q('#lcp-num').value) * Number(q('#lcp-unit').value), types: [...box.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value) };
+    const btn = q('#lcp-go'); btn.disabled = true;
+    try {
+      const p = await window.LCApi('/api/admin/punish', Object.assign({ preview: true }, data));
+      if (data.kind === 'permban' && !confirm('Are you sure? This deletes ' + p.names.length + ' account(s): ' + p.names.join(', ') + ', with their messages and servers. This cannot be undone.')) { btn.disabled = false; return; }
+      if (data.kind !== 'permban' && p.names.length > 1 && !confirm('This also affects: ' + p.names.join(', ') + '. Continue?')) { btn.disabled = false; return; }
+      await window.LCApi('/api/admin/punish', data);
+      box.remove(); toast(btn.textContent + ' done.');
+    } catch (e) { btn.disabled = false; toast(e.message); }
+  };
+};
+
+// ----- Server owners' and mods' box: same choices, but only that username, only in their server -----
+(function () {
+  const original = window.kickMember;
+  window.kickMember = function (groupId, uid, ban) {
+    if (!ban) return original(groupId, uid, ban);                  // Kick works as before
+    if (!canModerateTarget(groupId, uid)) return showToast("You can't ban or mute that member.");
+    const name = moderationUsername(groupId, uid);
+    const old = document.getElementById('lc-punish'); if (old) old.remove();
+    const box = document.createElement('div'); box.id = 'lc-punish';
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center';
+    const radio = (v, t) => '<label style="display:block;margin:4px 0"><input type="radio" name="lcp-kind" value="' + v + '" style="width:auto"> ' + t + '</label>';
+    box.innerHTML = '<div style="background:#1e2235;color:#fff;border-radius:12px;padding:18px;width:min(320px,92vw)">'
+      + '<h3 id="lcp-title" style="margin:0 0 8px"></h3>'
+      + radio('ban', 'Ban') + radio('mute', 'Mute') + radio('permban', 'Perm ban') + radio('permmute', 'Perm mute')
+      + '<div id="lcp-timer" style="margin:8px 0">Timer: <input id="lcp-num" type="number" min="1" value="60" style="width:80px"> <select id="lcp-unit" style="width:auto"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select></div>'
+      + '<button id="lcp-go" type="button"></button> <button id="lcp-no" type="button">Cancel</button></div>';
+    document.body.appendChild(box);
+    const q = s => box.querySelector(s), kind = () => q('input[name=lcp-kind]:checked').value;
+    q('#lcp-title').textContent = name;
+    const show = () => { q('#lcp-timer').style.display = kind().startsWith('perm') ? 'none' : 'block'; q('#lcp-go').textContent = { ban: 'Ban', mute: 'Mute', permban: 'Perm ban', permmute: 'Perm mute' }[kind()]; };
+    q('input[value=ban]').checked = true; show();
+    box.querySelectorAll('input[name=lcp-kind]').forEach(r => r.onchange = show);
+    q('#lcp-no').onclick = () => box.remove();
+    q('#lcp-go').onclick = async () => {
+      const k = kind(), minutes = Number(q('#lcp-num').value) * Number(q('#lcp-unit').value);
+      if (!k.startsWith('perm') && !(minutes > 0)) return showToast('Set the timer.');
+      if (k === 'permban' && !confirm('Are you sure you want to ban ' + name + ' from this server for good?')) return;
+      const end = k.startsWith('perm') ? null : Date.now() + minutes * 60000;
+      try {
+        if (k.endsWith('mute')) await db.ref('groups/' + groupId + '/members/' + uid + '/mutedUntil').set(end || Date.now() + 3153600000000);
+        else await db.ref().update({
+          ['groups/' + groupId + '/banned/' + uid]: { username: name, at: Date.now(), until: end },
+          ['groups/' + groupId + '/members/' + uid]: null,
+          ['userGroups/' + uid + '/' + groupId]: null
+        });
+        box.remove(); showToast(q('#lcp-go').textContent + ' done.');
+        postSystem(groupId, name + (k.endsWith('mute') ? ' was muted' : ' was banned') + (end ? ' for ' + minutes + ' min' : '') + ' by ' + myUsername, 'mod');
+      } catch (e) { showToast('Could not do that: ' + e.message); }
+    };
+  };
+})();
+
+// ----- Server owners and mods: same box, no checkboxes, only this server -----
+(function () {
+  const originalKick = window.kickMember;
+  window.kickMember = function (groupId, uid, ban) {
+    if (!ban) return originalKick(groupId, uid, ban);
+    const sd = serverData[groupId] || {}, m = (sd.members || {})[uid] || {}, name = m.username || 'this member', role = getMyRole(groupId);
+    if (isAdminAccount()) return window.promptTimedBan(uid, name);            // site owner gets the checkboxes
+    if (!canServerModerate(groupId)) return alert('No permission.');
+    if (sd.owner === uid || uid === currentUser.uid) return alert("You can't ban that person.");
+    if (role !== 'owner' && role !== 'admin' && (m.role === 'admin' || livechatRoleForMember(groupId, uid)?.canModerate)) return showToast('You cannot ban admins or other moderators.');
+    window.promptTimedBan(uid, name);
+    const box = document.getElementById('lc-punish'), q = s => box.querySelector(s);
+    box.querySelectorAll('input[type=checkbox]').forEach(c => c.parentNode.remove()); q('hr').remove();
+    const base = 'groups/' + groupId + '/';
+    q('#lcp-lift').textContent = 'Unmute';
+    q('#lcp-lift').onclick = async () => { try { await db.ref(base + 'members/' + uid + '/mutedUntil').remove(); box.remove(); showToast('Unmuted.'); } catch (e) { showToast(e.message); } };
+    q('#lcp-go').onclick = async () => {
+      const kind = q('input[name=lcp-kind]:checked').value, perm = kind.startsWith('perm');
+      const ms = Number(q('#lcp-num').value) * Number(q('#lcp-unit').value) * 60000;
+      if (!perm && !(ms > 0)) return showToast('Set the timer.');
+      if (perm && !confirm('Are you sure? ' + q('#lcp-go').textContent + ' ' + name + ' in this server?')) return;
+      try {
+        if (kind.endsWith('mute')) await db.ref(base + 'members/' + uid + '/mutedUntil').set(Date.now() + (perm ? 100 * 365 * 86400000 : ms));
+        else {
+          await db.ref(base + 'banned/' + uid).set({ username: name, at: Date.now(), until: perm ? null : Date.now() + ms });
+          await db.ref(base + 'members/' + uid).remove();
+          await Promise.allSettled([db.ref('userGroups/' + uid + '/' + groupId).remove(), db.ref('groupInvites/' + uid + '/' + groupId).remove()]);
+        }
+        box.remove(); showToast('Done.');
+      } catch (e) { showToast('Could not do that: ' + e.message); }
+    };
+  };
+})();
+
+// ----- Login boxes: clicking back into a box puts the cursor after what you typed -----
+(function () {
+  let fresh = null;   // the box being clicked into (not one you are already typing in)
+  const isLogin = el => el && el.tagName === 'INPUT' && (/^auth-/.test(el.id) || el.closest('.lc-email-box'));
+  document.addEventListener('pointerdown', e => { fresh = isLogin(e.target) && document.activeElement !== e.target ? e.target : null; }, true);
+  document.addEventListener('click', e => {
+    const el = e.target;
+    if (el !== fresh) return;
+    fresh = null;
+    if (el.selectionStart !== el.selectionEnd) return;   // you highlighted something, leave it
+    try { el.setSelectionRange(el.value.length, el.value.length); }
+    catch (x) { const v = el.value; el.value = ''; el.value = v; }
+  }, true);
+})();

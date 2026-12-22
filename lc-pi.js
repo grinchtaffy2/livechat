@@ -103,6 +103,7 @@
   };
   window.firebase = fb;
   window.LCAuth = auth;
+  window.LCApi = api;
 
   window.LCDB.configure(SERVER.replace(/^http/, 'ws') + '/ws');
   async function init() {
