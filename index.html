@@ -28653,7 +28653,7 @@ const txt = document.getElementById('my-status-text');
 
 if (!dot || !txt) return;
 
-const shown = (myStatus === 'auto') ? (myActivity()==='active'?'online':'idle') : (myStatus === 'offline' ? 'offline' : myStatus === 'online' ? 'online' : myStatus);
+const shown = (myStatus === 'auto' || myStatus === 'online') ? (myActivity()==='active'?'online':'idle') : (myStatus === 'offline' ? 'offline' : myStatus === 'online' ? 'online' : myStatus);
 
 const map = { auto:'online', online:'online', idle:'idle', dnd:'dnd', sleep:'sleep', offline:'offline' };
 

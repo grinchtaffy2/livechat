@@ -340,3 +340,30 @@ window.promptTimedBan = function (uid, username) {
     if (!app.classList.contains('hidden')) setTimeout(() => document.querySelectorAll('#auth-screen input[id*="password"]').forEach(i => { i.value = ''; }), 1500);
   }).observe(app, { attributes: true, attributeFilter: ['class'] });
 })();
+
+// ----- Looks pass 2: one-colour sidebar, round buttons, centred gear, dark tour and admin bar -----
+(function () {
+  const st = document.createElement('style');
+  const S = '#sidebar#sidebar';
+  st.textContent = [
+    'body.dark ' + S + '{background:#1c203a!important}',
+    // scrolling part only: no divider lines, no extra colours (the name / My profile dock is not touched)
+    S + ' #lc-sidebar-scroll,' + S + ' #lc-sidebar-scroll>:not(button),' + S + ' #lc-classic-widgets,' + S + ' #lc-classic-widgets>div,' + S + ' #admin-server-sidebar-section{background:transparent!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important}',
+    // four round buttons left of the typing bar
+    '#chat-input-area>button.icon-btn{width:38px!important;min-width:38px!important;height:38px!important;flex:0 0 38px!important;padding:0!important;border-radius:50%!important}',
+    '#lc-dock-settings svg{display:block;margin:0}',
+    // "skip the tour?" box
+    '#lc-welcome-tour .lc-tour-confirm{background:#f4f5ff!important;border-color:#c7cbf5!important}',
+    '#lc-welcome-tour .lc-tour-confirm :is(p,strong){color:#1d2454!important}',
+    ':root:has(body.dark) #lc-welcome-tour .lc-tour-confirm{background:#262b44!important;border-color:#3a4166!important}',
+    ':root:has(body.dark) #lc-welcome-tour .lc-tour-confirm :is(p,strong){color:#e7e9f0!important}',
+    ':root:has(body.dark) #lc-welcome-tour .lc-tour-confirm .lc-tour-no{background:#353b5c!important;color:#e7e9f0!important}',
+    // admin server top bar in dark mode
+    'body.dark #admin-server-mode-bar{background:#141721!important;color:#e7e9f0!important;border-bottom:1px solid #23283a!important}',
+    'body.dark #admin-server-mode-bar :is(button:not(.danger),select){background:#2b3048!important;color:#e7e9f0!important;border:1px solid #3a3f55!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+  // A gear that is the same on every side, so the circle sits in the middle.
+  const gear = document.querySelector('#lc-dock-settings svg');
+  if (gear) gear.innerHTML = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+})();
