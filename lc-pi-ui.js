@@ -138,7 +138,7 @@ window.promptTimedBan = function (uid, username) {
     + radio('ban', 'Ban') + radio('mute', 'Mute') + radio('permban', 'Perm ban') + radio('permmute', 'Perm mute')
     + '<div id="lcp-timer" style="margin:8px 0">Timer: <input id="lcp-num" type="number" min="1" value="60" style="width:80px"> <select id="lcp-unit" style="width:auto"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select></div>'
     + '<hr>' + check('user', 'User', true) + check('email', 'Email') + check('device', 'Device') + check('ip', 'IP (can block a whole school network)')
-    + '<button id="lcp-go" type="button"></button> <button id="lcp-lift" type="button">Remove bans and mutes</button> <button id="lcp-no" type="button">Cancel</button></div>';
+    + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button id="lcp-lift" type="button" style="display:none;margin-right:auto">Unmute</button><button id="lcp-no" type="button">Cancel</button><button id="lcp-go" type="button"></button></div></div>';
   document.body.appendChild(box);
   const q = s => box.querySelector(s), kind = () => q('input[name=lcp-kind]:checked').value;
   q('#lcp-title').textContent = username;
@@ -216,7 +216,7 @@ window.promptTimedBan = function (uid, username) {
     const box = document.getElementById('lc-punish'), q = s => box.querySelector(s);
     box.querySelectorAll('input[type=checkbox]').forEach(c => c.parentNode.remove()); q('hr').remove();
     const base = 'groups/' + groupId + '/';
-    q('#lcp-lift').textContent = 'Unmute';
+    q('#lcp-lift').style.display = '';
     q('#lcp-lift').onclick = async () => { try { await db.ref(base + 'members/' + uid + '/mutedUntil').remove(); box.remove(); showToast('Unmuted.'); } catch (e) { showToast(e.message); } };
     q('#lcp-go').onclick = async () => {
       const kind = q('input[name=lcp-kind]:checked').value, perm = kind.startsWith('perm');
@@ -366,4 +366,35 @@ window.promptTimedBan = function (uid, username) {
   // A gear that is the same on every side, so the circle sits in the middle.
   const gear = document.querySelector('#lc-dock-settings svg');
   if (gear) gear.innerHTML = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+})();
+
+// ----- Owner screens: centred icons, wider admin panel you can scroll, admin bar follows the theme -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#admin-servers-btn:not(.hidden),#admin-hub-btn:not(.hidden){display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;padding:0!important;line-height:1!important;flex:0 0 32px!important}',
+    '#admin-modal#admin-modal{align-items:flex-start!important;overflow-y:auto!important}',
+    '#admin-modal#admin-modal .choice-card{width:min(960px,96vw)!important;max-width:96vw!important;max-height:none!important;overflow:visible!important;margin:auto!important;flex:0 0 auto}',
+    'body:not(.dark) #admin-server-mode-bar{background:#fff!important;color:#1c2030!important;border-bottom:1px solid #dfe3ec!important}',
+    'body:not(.dark) #admin-server-mode-bar :is(button:not(.danger),select){background:#eef0f6!important;color:#1c2030!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+// Admin server bar copies the top bar's colours, so it matches every theme. Call icons stay side by side.
+(function () {
+  const bar = document.getElementById('admin-server-mode-bar'), head = document.getElementById('chat-header');
+  const st = document.createElement('style');
+  st.textContent = '#chat-header button{white-space:nowrap!important;font-size:13px}';
+  document.head.appendChild(st);
+  if (!bar || !head) return;
+  const match = () => {
+    const c = getComputedStyle(head);
+    bar.style.setProperty('background', c.backgroundColor, 'important');
+    bar.style.setProperty('color', c.color, 'important');
+    bar.style.setProperty('border-bottom', c.borderBottomWidth + ' solid ' + c.borderBottomColor, 'important');
+  };
+  new MutationObserver(match).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+  new MutationObserver(match).observe(bar, { attributes: true, attributeFilter: ['class'] });
+  match();
 })();

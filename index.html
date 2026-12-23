@@ -4181,7 +4181,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <div id="owner-del-row" class="unsend-row hidden">
 
-<button class="unsend-btn" onclick="ownerDeleteFromMenu()">👑 Delete for everyone</button>
+<button class="unsend-btn" onclick="ownerDeleteFromMenu()">🗑️ Delete message</button>
 
 </div>
 
@@ -17573,10 +17573,8 @@ b.onclick = fn; return b;
 
 };
 
-micRow.appendChild(mkBtn('🔇 Mute', 'Mute their mic (if in a call)', () => adminUserControl(uid, 'mic', 'mute')));
-
-micRow.appendChild(mkBtn('🎤 Unmute', 'Unmute their mic (if in a call)', () => adminUserControl(uid, 'mic', 'unmute')));
-
+const micBtn = mkBtn('🔇 Mute', 'Mute or unmute their mic (if in a call)', () => { const off = micBtn.dataset.muted !== '1'; adminUserControl(uid, 'mic', off ? 'mute' : 'unmute'); micBtn.dataset.muted = off ? '1' : ''; micBtn.innerText = off ? '🎤 Unmute' : '🔇 Mute'; });
+micRow.appendChild(micBtn);
 micRow.appendChild(mkBtn('📷 Cam off', 'Turn their camera off (if in a call)', () => adminUserControl(uid, 'cam', 'off')));
 
 micRow.appendChild(mkBtn('📸 Cam on', 'Turn their camera on (if in a call)', () => adminUserControl(uid, 'cam', 'on')));
@@ -17607,14 +17605,10 @@ banBtn.onclick = () => promptTimedBan(uid, u.username);
 
 actions.appendChild(banBtn);
 
-if (u.lastDeviceId) {
-
-const deviceBtn = document.createElement('button'); deviceBtn.className='admin-imp'; deviceBtn.innerText='🚫 Ban device';
-
-deviceBtn.style.cssText='background:#fef2f2;color:#991b1b;'; deviceBtn.title='Ban this browser/device without treating everyone on the same school/office Wi-Fi as the same person';
-
-deviceBtn.onclick=()=>banDevice(u.lastDeviceId, u.username); actions.appendChild(deviceBtn);
-
+if (!isMe && isOwnerAccount()) {
+const liftBtn = document.createElement('button'); liftBtn.className='admin-imp'; liftBtn.innerText='✅ Remove bans and mutes';
+liftBtn.onclick=()=>window.LCApi('/api/admin/unpunish',{uid}).then(()=>showToast('Bans and mutes removed.')).catch(e=>showToast(e.message));
+actions.appendChild(liftBtn);
 }
 
 // Delete account — removes the app profile/index and permanently blocks this username.
@@ -21513,7 +21507,7 @@ friendName = (myNicknamesData[currentChatData.uid] || currentChatData.username) 
 
 }
 
-bubble.innerText = isMe ? 'You unsent a message' : (friendName + ' unsent a message');
+bubble.innerText = msg.deleted ? 'Message deleted' : isMe ? 'You unsent a message' : (friendName + ' unsent a message');
 
 } else {
 
@@ -21875,7 +21869,7 @@ bubble.classList.add('unsent-bubble');
 
 bubble.innerHTML = '';
 
-bubble.innerText = isMe ? 'You unsent a message' : (friendName + ' unsent a message');
+bubble.innerText = msg.deleted ? 'Message deleted' : isMe ? 'You unsent a message' : (friendName + ' unsent a message');
 
 }
 
@@ -22091,7 +22085,7 @@ const ownerRow = document.getElementById('owner-del-row');
 
 const amOwner = currentChatData && currentChatData.isGroup && getMyRole(currentChatData.groupId) === 'owner';
 
-if (ownerRow) { if (amOwner) ownerRow.classList.remove('hidden'); else ownerRow.classList.add('hidden'); }
+if (ownerRow) { if (amOwner && !isMe) ownerRow.classList.remove('hidden'); else ownerRow.classList.add('hidden'); }
 
 // Only offer "Edit" on your own TEXT messages
 
@@ -22479,9 +22473,9 @@ if (!key || !currentChatData || !currentChatData.isGroup) return;
 
 if (getMyRole(currentChatData.groupId) !== 'owner') { showToast('Only the owner can delete others’ messages.'); return; }
 
-if (!confirm('Delete this message for everyone? It will be removed completely.')) return;
+if (!confirm('Delete this message?')) return;
 
-db.ref(`chats/${currentChatData.chatId}/${key}`).remove().catch(() => showToast('Could not delete. Try again.'));
+db.ref(`chats/${currentChatData.chatId}/${key}`).update({ type: 'unsent', unsent: true, deleted: true, text: null, data: null, url: null, reactions: null }).catch(() => showToast('Could not delete. Try again.'));
 
 }
 
