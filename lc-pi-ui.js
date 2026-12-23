@@ -286,3 +286,10 @@ window.promptTimedBan = function (uid, username) {
     finally { btn.disabled = false; }
   };
 })();
+
+// ----- No background blur: it is heavy for slower Chromebooks -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '*,*::before,*::after,*::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
+  document.head.appendChild(st);
+})();
