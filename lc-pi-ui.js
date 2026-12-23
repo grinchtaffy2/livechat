@@ -305,3 +305,38 @@ window.promptTimedBan = function (uid, username) {
   st.textContent = '*,*::before,*::after,*::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   document.head.appendChild(st);
 })();
+
+// ----- Looks: tour and pop-ups match the theme, Discord-style scroll bars, bottom bars line up -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    // setup tour: same font and dark colours as the rest
+    'body.dark ~ #lc-welcome-tour .lc-tour-card,:root:has(body.dark) #lc-welcome-tour .lc-tour-card{background:#1e2235!important;color:#e7e9f0!important;border-color:#333a55!important}',
+    '#lc-welcome-tour,#lc-welcome-tour *{font-family:Inter,system-ui,sans-serif!important}',
+    ':root:has(body.dark) #lc-welcome-tour .lc-tour-card :is(h2,p,.lc-tour-topline){color:#e7e9f0!important}',
+    ':root:has(body.dark) #lc-welcome-tour :is(.lc-tour-skip,.lc-tour-back){background:#2b3048!important;color:#e7e9f0!important}',
+    '#lc-members-toggle{width:auto!important;min-width:0!important;height:36px!important;border-radius:999px!important;padding:0 14px!important;white-space:nowrap}',
+    'body.dark #lc-members-toggle{color:#e7e9f0!important}',
+    // status window: readable in dark mode
+    'body.dark #status-modal .status-choice{background:#232735!important;border-color:#333a55!important}',
+    'body.dark #status-modal .status-choice.sel{border-color:#6366f1!important;background:#2d3152!important}',
+    'body.dark #status-modal :is(.sc-title,h3,.pe-label){color:#e7e9f0!important}',
+    'body.dark #status-modal :is(.sc-sub,p){color:#a7aec2!important}',
+    // scroll bars like Discord: thin, rounded, no track
+    '*::-webkit-scrollbar{width:8px!important;height:8px!important}',
+    '*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent!important}',
+    '*::-webkit-scrollbar-thumb{background:#1a1b1e!important;border-radius:8px!important}',
+    'body:not(.dark) *::-webkit-scrollbar-thumb{background:#c4c9d4!important}',
+    'body.dark *::-webkit-scrollbar-thumb{background:#3a3f55!important}',
+    // typing bar and name bar: the same height
+    '@media(min-width:769px){#chat-input-area,#lc-account-dock{height:58px!important;min-height:58px!important;box-sizing:border-box!important}',
+    '#chat-input-area{padding-top:5px!important;padding-bottom:5px!important}#lc-account-dock{padding-top:7px!important;padding-bottom:7px!important}',
+    '#chat-input-area>button{height:38px!important;min-height:0!important}#chat-input-area #message-input{height:40px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}}'
+  ].join('\n');
+  document.head.appendChild(st);
+  // Stop "save password?" popping up later: empty the password boxes once you are logged in.
+  const app = document.getElementById('app-screen');
+  if (app) new MutationObserver(() => {
+    if (!app.classList.contains('hidden')) setTimeout(() => document.querySelectorAll('#auth-screen input[id*="password"]').forEach(i => { i.value = ''; }), 1500);
+  }).observe(app, { attributes: true, attributeFilter: ['class'] });
+})();
