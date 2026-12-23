@@ -362,7 +362,8 @@ window.promptTimedBan = function (uid, username) {
   const st = document.createElement('style');
   st.textContent = [
     '#lc-dock-settings svg{width:18px!important;height:18px!important;stroke-width:1.6!important}',
-    '.server-gear svg{width:22px;height:22px;display:block;margin:auto}',
+    '.server-gear svg{width:18px;height:18px;display:block;margin:auto;stroke-width:1.6}',
+    'svg.lc-gear{width:18px;height:18px;display:inline-block;vertical-align:-4px;stroke-width:1.6}',
     '#admin-list .admin-row{cursor:pointer}',
     '#admin-list .admin-row:not(.lc-more)>:not(.admin-av):not(.admin-info){display:none!important}',
     '#admin-list .admin-row:not(.lc-more) .admin-info>:not(.admin-uname){display:none!important}',
@@ -430,4 +431,42 @@ window.promptTimedBan = function (uid, username) {
   };
   setInterval(fit, 300);
   addEventListener('resize', fit);
+})();
+
+// ----- Every gear emoji becomes the same gear icon as the one by your name -----
+(function () {
+  const source = document.querySelector('#lc-dock-settings svg');
+  if (!source) return;
+  const SKIP = '#messages,textarea,input,option,select,script,style,[contenteditable="true"]';   // never touch what people typed
+  const GEAR = /\u2699\uFE0F?/;
+  const swap = node => {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(SKIP) || parent.closest('svg')) return;
+    let text = node, m;
+    while ((m = GEAR.exec(text.nodeValue))) {
+      const rest = text.splitText(m.index);
+      rest.nodeValue = rest.nodeValue.slice(m[0].length);
+      const icon = source.cloneNode(true);
+      icon.removeAttribute('style'); icon.setAttribute('class', 'lc-gear');
+      rest.parentNode.insertBefore(icon, rest);
+      text = rest;
+    }
+  };
+  const scan = root => {
+    if (root.nodeType === 3) return swap(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+    while (w.nextNode()) if (GEAR.test(w.currentNode.nodeValue)) found.push(w.currentNode);
+    found.forEach(swap);
+  };
+  scan(document.body);
+  new MutationObserver(list => list.forEach(x => x.type === 'characterData' ? swap(x.target) : x.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) scan(n); })))
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+
+// ----- Bottom links bar: only on the login screen -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = ':root body:has(#app-screen:not(.hidden)){height:var(--app-height,100dvh)!important}'
+    + 'body:has(#app-screen:not(.hidden)) #lc-livechat-legal-footer{display:none!important}';
+  document.head.appendChild(st);
 })();

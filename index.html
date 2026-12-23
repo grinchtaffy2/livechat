@@ -5693,7 +5693,7 @@ oninput="onCustomStatusInput(event)" onkeydown="onEmojiFieldKeydown(event)">
 
 <input id="livechat-forgot-email" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;box-sizing:border-box;">
 
-<p style="font-size:13px;line-height:1.55;">Username-only accounts without a connected recovery email cannot reset their password here. For help, email <a href="mailto:codingboy.ca@gmail.com">codingboy.ca@gmail.com</a>. If you sign in with Google, use Google sign-in; for a forgotten Google password, use <a href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener noreferrer">Google Account recovery</a> with your Gmail or Google account email.</p>
+<p style="font-size:13px;line-height:1.55;">Username-only accounts without a connected recovery email cannot reset their password here. For help, email <a href="mailto:grinchtaffytwo@gmail.com">grinchtaffytwo@gmail.com</a>. If you sign in with Google, use Google sign-in; for a forgotten Google password, use <a href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener noreferrer">Google Account recovery</a> with your Gmail or Google account email.</p>
 
 <p id="livechat-forgot-status" role="status" style="min-height:20px;"></p>
 
@@ -7329,7 +7329,7 @@ const button=document.getElementById('livechat-forgot-send');
 
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.endsWith('@chatapp.local')) {
 
-status.textContent='Enter a connected real recovery email. Username-only accounts need to contact codingboy.ca@gmail.com.'; return;
+status.textContent='Enter a connected real recovery email. Username-only accounts need to contact grinchtaffytwo@gmail.com.'; return;
 
 }
 
@@ -39302,7 +39302,7 @@ const pr=box(card,'lc-settings-row');text(pr,'Display name',publicData.displayNa
 
 const statusRow=box(card,'lc-settings-row');text(statusRow,'My status','Choose Online, Idle, Do Not Disturb, Sleeping, or Appear Offline; set a custom message.');action(statusRow,'Change status',()=>{closeSettings();if(typeof openStatusModal==='function')openStatusModal()},'lc-secondary');
 
-const emailCard=box(parent);emailCard.append(create('h2','','Email login'));const emailRow=box(emailCard,'lc-settings-row');text(emailRow,'Account email',auth.currentUser?.email?.endsWith('@chatapp.local')?'No real email connected':(auth.currentUser?.email||'No email'));if(auth.currentUser?.email?.endsWith('@chatapp.local'))action(emailRow,'Connect verified email for recovery',()=>startAttachEmail());emailCard.append(create('p','lc-muted','One recovery email belongs to one Firebase account. Connecting an email already used by another account is blocked. Verified email lets you use email login and password recovery. Username-only accounts without an email must contact codingboy.ca@gmail.com for help.'));
+const emailCard=box(parent);emailCard.append(create('h2','','Email login'));const emailRow=box(emailCard,'lc-settings-row');text(emailRow,'Account email',auth.currentUser?.email?.endsWith('@chatapp.local')?'No real email connected':(auth.currentUser?.email||'No email'));if(auth.currentUser?.email?.endsWith('@chatapp.local'))action(emailRow,'Connect verified email for recovery',()=>startAttachEmail());emailCard.append(create('p','lc-muted','One recovery email belongs to one Firebase account. Connecting an email already used by another account is blocked. Verified email lets you use email login and password recovery. Username-only accounts without an email must contact grinchtaffytwo@gmail.com for help.'));
 
 const googleCard=box(parent);googleCard.append(create('h2','','Google Sign-In'));
 
@@ -47497,7 +47497,7 @@ if (firebase.auth().currentUser) start(firebase.auth().currentUser);
 
 </script>
 
-<footer id="lc-livechat-legal-footer" aria-label="LiveChat website links"><span class="lc-footer-copyright">© 2026 Grinchtaffy LiveChat</span><a href="./" target="_blank" rel="noopener noreferrer">Homepage</a><a href="./terms-of-agreement/" target="_blank" rel="noopener noreferrer">Terms &amp; Privacy</a><a href="mailto:codingboy.ca@gmail.com">Contact</a></footer>
+<footer id="lc-livechat-legal-footer" aria-label="LiveChat website links"><span class="lc-footer-copyright">© 2026 Grinchtaffy LiveChat</span><a href="./">Homepage</a><a href="./terms-of-agreement/" target="_blank" rel="noopener noreferrer">Terms &amp; Privacy</a><a href="mailto:grinchtaffytwo@gmail.com">Contact</a></footer>
 
 <script id="lc-admin-schedule-app">
 
