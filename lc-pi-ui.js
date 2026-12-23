@@ -253,3 +253,36 @@ window.promptTimedBan = function (uid, username) {
     + '{transition:background-color 600000s 0s,color 600000s 0s!important}';
   document.head.appendChild(st);
 })();
+
+// ----- Owner: announce inside every server's chat, with or without your name -----
+(function () {
+  const first = document.querySelector('.lc-global-announcement-card');
+  if (!first) return;
+  const card = document.createElement('div');
+  card.style.cssText = 'border:1px solid var(--line,#ccc);border-radius:12px;padding:12px;margin-bottom:12px';
+  card.innerHTML = '<div style="font-weight:800;margin-bottom:6px">📢 Announce in all servers</div>'
+    + '<textarea id="lc-all-text" rows="3" maxlength="1000" placeholder="Type your announcement…" style="display:block;width:100%;box-sizing:border-box"></textarea>'
+    + '<label style="display:block;margin:8px 0"><input type="checkbox" id="lc-all-anon" style="width:auto" checked> Anonymous (hide my name)</label>'
+    + '<button type="button" id="lc-all-send" class="btn-small" style="width:auto;margin:0;background:#6d28d9;color:#fff">Post in all servers</button>';
+  first.insertAdjacentElement('afterend', card);
+  const q = id => card.querySelector('#' + id);
+  q('lc-all-send').onclick = async () => {
+    const text = q('lc-all-text').value.trim(), anon = q('lc-all-anon').checked;
+    if (!isAdminAccount() || !text) return;
+    const btn = q('lc-all-send'); btn.disabled = true;
+    try {
+      const ids = Object.keys((await db.ref('groups').once('value')).val() || {});
+      if (!ids.length) return showToast('There are no servers yet.');
+      if (!confirm('Post this in ' + ids.length + ' server(s)?')) return;
+      const results = await Promise.allSettled(ids.map(id => pushChatMessage(id, {
+        type: 'system', sysKind: 'announce', text: '📢 ' + text + (anon ? '' : ' — ' + myUsername),
+        sender: anon ? 'system' : currentUser.uid, senderName: anon ? 'Grinchtaffy' : myUsername,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      })));
+      const failed = results.filter(r => r.status === 'rejected').length;
+      if (!failed) q('lc-all-text').value = '';
+      showToast(failed ? 'Failed in ' + failed + ' server(s).' : 'Posted in ' + ids.length + ' server(s).');
+    } catch (e) { showToast('Could not post: ' + e.message); }
+    finally { btn.disabled = false; }
+  };
+})();
