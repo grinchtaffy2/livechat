@@ -160,48 +160,6 @@ window.promptTimedBan = function (uid, username) {
   };
 };
 
-// ----- Server owners' and mods' box: same choices, but only that username, only in their server -----
-(function () {
-  const original = window.kickMember;
-  window.kickMember = function (groupId, uid, ban) {
-    if (!ban) return original(groupId, uid, ban);                  // Kick works as before
-    if (!canModerateTarget(groupId, uid)) return showToast("You can't ban or mute that member.");
-    const name = moderationUsername(groupId, uid);
-    const old = document.getElementById('lc-punish'); if (old) old.remove();
-    const box = document.createElement('div'); box.id = 'lc-punish';
-    box.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center';
-    const radio = (v, t) => '<label style="display:block;margin:4px 0"><input type="radio" name="lcp-kind" value="' + v + '" style="width:auto"> ' + t + '</label>';
-    box.innerHTML = '<div style="background:#1e2235;color:#fff;border-radius:12px;padding:18px;width:min(320px,92vw)">'
-      + '<h3 id="lcp-title" style="margin:0 0 8px"></h3>'
-      + radio('ban', 'Ban') + radio('mute', 'Mute') + radio('permban', 'Perm ban') + radio('permmute', 'Perm mute')
-      + '<div id="lcp-timer" style="margin:8px 0">Timer: <input id="lcp-num" type="number" min="1" value="60" style="width:80px"> <select id="lcp-unit" style="width:auto"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select></div>'
-      + '<button id="lcp-go" type="button"></button> <button id="lcp-no" type="button">Cancel</button></div>';
-    document.body.appendChild(box);
-    const q = s => box.querySelector(s), kind = () => q('input[name=lcp-kind]:checked').value;
-    q('#lcp-title').textContent = name;
-    const show = () => { q('#lcp-timer').style.display = kind().startsWith('perm') ? 'none' : 'block'; q('#lcp-go').textContent = { ban: 'Ban', mute: 'Mute', permban: 'Perm ban', permmute: 'Perm mute' }[kind()]; };
-    q('input[value=ban]').checked = true; show();
-    box.querySelectorAll('input[name=lcp-kind]').forEach(r => r.onchange = show);
-    q('#lcp-no').onclick = () => box.remove();
-    q('#lcp-go').onclick = async () => {
-      const k = kind(), minutes = Number(q('#lcp-num').value) * Number(q('#lcp-unit').value);
-      if (!k.startsWith('perm') && !(minutes > 0)) return showToast('Set the timer.');
-      if (k === 'permban' && !confirm('Are you sure you want to ban ' + name + ' from this server for good?')) return;
-      const end = k.startsWith('perm') ? null : Date.now() + minutes * 60000;
-      try {
-        if (k.endsWith('mute')) await db.ref('groups/' + groupId + '/members/' + uid + '/mutedUntil').set(end || Date.now() + 3153600000000);
-        else await db.ref().update({
-          ['groups/' + groupId + '/banned/' + uid]: { username: name, at: Date.now(), until: end },
-          ['groups/' + groupId + '/members/' + uid]: null,
-          ['userGroups/' + uid + '/' + groupId]: null
-        });
-        box.remove(); showToast(q('#lcp-go').textContent + ' done.');
-        postSystem(groupId, name + (k.endsWith('mute') ? ' was muted' : ' was banned') + (end ? ' for ' + minutes + ' min' : '') + ' by ' + myUsername, 'mod');
-      } catch (e) { showToast('Could not do that: ' + e.message); }
-    };
-  };
-})();
-
 // ----- Server owners and mods: same box, no checkboxes, only this server -----
 (function () {
   const originalKick = window.kickMember;
@@ -397,4 +355,79 @@ window.promptTimedBan = function (uid, username) {
   new MutationObserver(match).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
   new MutationObserver(match).observe(bar, { attributes: true, attributeFilter: ['class'] });
   match();
+})();
+
+// ----- Menu stays on screen, profile effects stay in the card, matching gears, simple admin user list -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#lc-dock-settings svg{width:18px!important;height:18px!important;stroke-width:1.6!important}',
+    '.server-gear svg{width:22px;height:22px;display:block;margin:auto}',
+    '#admin-list .admin-row{cursor:pointer}',
+    '#admin-list .admin-row:not(.lc-more)>:not(.admin-av):not(.admin-info){display:none!important}',
+    '#admin-list .admin-row:not(.lc-more) .admin-info>:not(.admin-uname){display:none!important}',
+    '#lc-user-card{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center}',
+    '#lc-user-card>div{background:#1e2235;color:#fff;border-radius:12px;padding:18px;width:min(360px,92vw);max-height:92vh;overflow:auto;overflow-wrap:anywhere}',
+    '#lc-user-card button{display:block;width:100%;margin:8px 0 0}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const menu = document.getElementById('reaction-menu');   // right-click menu: keep it on screen
+  if (menu) {
+    const fit = () => {
+      if (menu.classList.contains('hidden')) return;
+      const r = menu.getBoundingClientRect(), pad = 8;
+      const left = Math.max(pad, Math.min(r.left, document.documentElement.clientWidth - r.width - pad));
+      const top = Math.max(pad, Math.min(r.top, document.documentElement.clientHeight - r.height - pad));
+      if (Math.abs(left - r.left) > 1) menu.style.left = (parseFloat(menu.style.left) + left - r.left) + 'px';
+      if (Math.abs(top - r.top) > 1) menu.style.top = (parseFloat(menu.style.top) + top - r.top) + 'px';
+    };
+    new MutationObserver(() => setTimeout(fit, 60)).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
+  const icon = document.querySelector('#lc-dock-settings svg');   // same gear for server settings
+  const gears = () => document.querySelectorAll('.server-gear').forEach(g => {
+    if (!icon || g.querySelector('svg')) return;
+    const c = icon.cloneNode(true); c.removeAttribute('style'); g.textContent = ''; g.appendChild(c);
+  });
+  new MutationObserver(gears).observe(document.body, { childList: true, subtree: true });
+  gears();
+
+  const list = document.getElementById('admin-list');   // Admin Hub: click a name to see who it is
+  if (list) list.addEventListener('click', async e => {
+    const row = e.target.closest('.admin-row');
+    if (!row || e.target.closest('button,select,input,a')) return;
+    const tag = row.querySelector('[data-site-role-uid]'); if (!tag) return;
+    const uid = tag.dataset.siteRoleUid;
+    let info; try { info = await window.LCApi('/api/admin/user', { uid }); } catch (x) { return window.showToast(x.message); }
+    const old = document.getElementById('lc-user-card'); if (old) old.remove();
+    const card = document.createElement('div'); card.id = 'lc-user-card';
+    const box = card.appendChild(document.createElement('div'));
+    const line = (t, strong) => { const p = box.appendChild(document.createElement(strong ? 'h3' : 'p')); p.textContent = t; p.style.margin = '4px 0'; };
+    line(info.username, true); line('Email: ' + info.email); line('IP: ' + (info.ip || 'not known'));
+    if (info.sameIp.length) line('⚠ Same IP as: ' + info.sameIp.join(', ') + '. An IP ban would affect them too.');
+    if (info.sameDevice.length) line('⚠ Same device as: ' + info.sameDevice.join(', '));
+    const button = (t, fn) => { const b = box.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = t; b.onclick = () => { card.remove(); fn(); }; };
+    button('View profile', () => { window.closeAdminHub(); window.openPublicProfile(uid, info.username); });
+    button('Ban or mute', () => window.promptTimedBan(uid, info.username));
+    button('Remove bans and mutes', () => window.LCApi('/api/admin/unpunish', { uid }).then(() => window.showToast('Bans and mutes removed.')).catch(x => window.showToast(x.message)));
+    button('More tools', () => row.classList.add('lc-more'));
+    button('Close', () => {});
+    card.onclick = ev => { if (ev.target === card) card.remove(); };
+    document.body.appendChild(card);
+  });
+})();
+
+// ----- Profile effects fill the whole screen, even when the page is zoomed -----
+(function () {
+  const fit = () => {
+    const c = document.getElementById('lc-fx-screen');
+    if (!c || !c.offsetWidth) return;
+    const r = c.getBoundingClientRect(), zoom = r.width / c.offsetWidth || 1;
+    if (Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2) return;
+    c.style.setProperty('width', (innerWidth / zoom) + 'px', 'important');
+    c.style.setProperty('height', (innerHeight / zoom) + 'px', 'important');
+  };
+  setInterval(fit, 300);
+  addEventListener('resize', fit);
 })();

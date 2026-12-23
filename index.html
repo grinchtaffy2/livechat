@@ -4181,7 +4181,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <div id="owner-del-row" class="unsend-row hidden">
 
-<button class="unsend-btn" onclick="ownerDeleteFromMenu()">🗑️ Delete message</button>
+<button class="unsend-btn" onclick="ownerDeleteFromMenu()">👑 Delete for everyone</button>
 
 </div>
 
@@ -21507,7 +21507,7 @@ friendName = (myNicknamesData[currentChatData.uid] || currentChatData.username) 
 
 }
 
-bubble.innerText = msg.deleted ? 'Message deleted' : isMe ? 'You unsent a message' : (friendName + ' unsent a message');
+bubble.innerText = isMe ? 'You unsent a message' : (friendName + ' unsent a message');
 
 } else {
 
@@ -21869,7 +21869,7 @@ bubble.classList.add('unsent-bubble');
 
 bubble.innerHTML = '';
 
-bubble.innerText = msg.deleted ? 'Message deleted' : isMe ? 'You unsent a message' : (friendName + ' unsent a message');
+bubble.innerText = isMe ? 'You unsent a message' : (friendName + ' unsent a message');
 
 }
 
@@ -22083,9 +22083,9 @@ else unsendRow.classList.add('hidden');
 
 const ownerRow = document.getElementById('owner-del-row');
 
-const amOwner = currentChatData && currentChatData.isGroup && getMyRole(currentChatData.groupId) === 'owner';
+const amOwner = currentChatData && currentChatData.isGroup && canServerModerate(currentChatData.groupId);   // server owner and mods
 
-if (ownerRow) { if (amOwner && !isMe) ownerRow.classList.remove('hidden'); else ownerRow.classList.add('hidden'); }
+if (ownerRow) { if (amOwner) ownerRow.classList.remove('hidden'); else ownerRow.classList.add('hidden'); }
 
 // Only offer "Edit" on your own TEXT messages
 
@@ -22471,11 +22471,11 @@ function ownerDeleteMessage(key) {
 
 if (!key || !currentChatData || !currentChatData.isGroup) return;
 
-if (getMyRole(currentChatData.groupId) !== 'owner') { showToast('Only the owner can delete others’ messages.'); return; }
+if (!canServerModerate(currentChatData.groupId)) { showToast('Only the server owner and mods can delete others’ messages.'); return; }
 
-if (!confirm('Delete this message?')) return;
+if (!confirm('Delete this message for everyone? It will be removed completely.')) return;
 
-db.ref(`chats/${currentChatData.chatId}/${key}`).update({ type: 'unsent', unsent: true, deleted: true, text: null, data: null, url: null, reactions: null }).catch(() => showToast('Could not delete. Try again.'));
+db.ref(`chats/${currentChatData.chatId}/${key}`).remove().catch(() => showToast('Could not delete. Try again.'));
 
 }
 
@@ -39979,6 +39979,7 @@ window.openAppSettings=()=>openSettings('account');
 // Legacy avatar editor remains available from Profiles but no longer replaces the profile popup.
 
 window.openProfileModal=()=>{if(pass())openPublicProfile(currentUser.uid,myUsername)};
+window.openPublicProfile=openPublicProfile;
 
 byId('my-avatar')?.setAttribute('title','Change profile picture');
 
@@ -47046,7 +47047,7 @@ if(surveyOpen)return;
 
 try{await Promise.all([ensurePreferences(),campaign()]);
 
-if(!currentCampaign)return toast('No feedback questionnaire is active right now.');
+if(!currentCampaign)return manual?toast('No feedback questionnaire is active right now.'):undefined;
 
 if(surveyOpen)return;
 
