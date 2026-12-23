@@ -77,10 +77,22 @@
   };
 
   // ----- email code screen -----
+  let cooldownTimer = null;
+  function cooldown() {   // 60 seconds before "Send a new code" works again
+    const b = document.querySelector('[onclick="livechatResendVerification()"]');
+    if (!b) return;
+    let left = 60; clearInterval(cooldownTimer);
+    const tick = () => {
+      b.disabled = left > 0; b.textContent = left > 0 ? 'Send a new code (' + left + 's)' : 'Send a new code';
+      if (left-- <= 0) clearInterval(cooldownTimer);
+    };
+    tick(); cooldownTimer = setInterval(tick, 1000);
+  }
   window.livechatShowEmailVerification = function (user, message) {
     $('livechat-email-hint').textContent = 'We sent a 6-digit code to ' + (user && user.email || 'your school email') + '. Type it below.';
     $('livechat-email-error').textContent = message || '';
     $('livechat-email-modal').classList.remove('hidden');
+    cooldown();
     $('auth-screen') && $('auth-screen').classList.add('hidden');
     $('app-screen') && $('app-screen').classList.add('hidden');
     setTimeout(() => { const i = $('lc-verify-code'); if (i) i.focus(); }, 50);
@@ -94,7 +106,7 @@
   };
   window.livechatResendVerification = async function () {
     const out = $('livechat-email-error');
-    try { await window.LCAuth._api('/api/resend', {}); out.style.color = '#15803d'; out.textContent = 'A new code was sent.'; }
+    try { await window.LCAuth._api('/api/resend', {}); out.style.color = '#15803d'; out.textContent = 'A new code was sent.'; cooldown(); }
     catch (e) { out.style.color = '#dc2626'; out.textContent = e.status ? e.message : 'Could not reach the server.'; }
   };
 
