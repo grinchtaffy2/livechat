@@ -1,1 +1,1 @@
-24 hours in yayayay
+25 hours in yayayay
