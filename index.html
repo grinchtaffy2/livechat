@@ -17681,7 +17681,7 @@ return chip('🎤', p.mic || 'unknown') + chip('📷', p.cam || 'unknown');
 
 function confirmDeleteAccount(uid, username) {
 
-if (!confirm('Remove "' + username + '" from the app and permanently block this username from signing back in?')) return;
+if (!confirm('Delete "' + username + '"? Their account is erased, and the username and email can be used again. This cannot be undone.')) return;
 
 deleteAccountAdmin(uid, username);
 

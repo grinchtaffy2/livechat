@@ -679,7 +679,7 @@ window.promptTimedBan = function (uid, username) {
   const st = document.createElement('style');
   st.textContent = '#sidebar#sidebar button:is(.action-btn,[class*="filter"],[onclick*="Discover"],[onclick*="FriendRequest"],[onclick*="Filter"]),#chat-input-area .action-btn{background:#4f46e5!important;color:#fff!important}'
     + '#sidebar#sidebar button[class*="filter"]:not(.active){background:rgba(79,70,229,.25)!important;color:inherit!important}'
-    + ':is(.my-avatar,#lc-account-dock [class*="av"],#friends-list [class*="av"],#messages [class*="av"]):not(img):not(:has(img)){background-color:#4f46e5;background-image:none!important}'
+    + ':is(.my-avatar,#lc-account-dock [class*="av"],#friends-list [class*="av"],#messages [class*="av"]):not(img):not(:has(img)){background-color:#4f46e5}'
     + '#lc-server-sort,#lc-discover-search{width:100%;box-sizing:border-box;margin:6px 0}';
   document.head.appendChild(st);
 
@@ -744,4 +744,116 @@ window.promptTimedBan = function (uid, username) {
       document.getElementById('lc-discord-settings').classList.add('lc-show');
     }, 0);
   }, true);
+})();
+
+// ----- Sidebar tidy-up, owner buttons, matching symbols, settings scroll, drag slot, call bar -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#sidebar#sidebar .header-actions,#sidebar#sidebar #my-status-pill,#sidebar#sidebar #lc-classic-widgets{display:none!important}',
+    '#lc-owner-row{display:flex;gap:8px;justify-content:center;margin-top:8px}',
+    '#lc-owner-row#lc-owner-row>button:not(.hidden){width:auto!important;height:30px!important;flex:0 0 auto!important;padding:0 12px!important;font-size:12px!important;font-weight:700;color:#fff!important;border:0;border-radius:8px;display:inline-flex!important;align-items:center;gap:6px}',
+    '#lc-owner-row #admin-servers-btn{background:#d97706!important}#lc-owner-row #admin-hub-btn{background:#dc2626!important}',
+    '#my-avatar,#groups-list img,#groups-list [class*="icon"],#groups-list [class*="avatar"],#groups-list [class*="-av"]{border-radius:50%!important}',
+    '#my-avatar{background-size:cover;background-position:center;overflow:hidden}',
+    '#sidebar#sidebar #lc-server-sort{background:var(--lc-field,#282d45)!important;color:#e7e9f0!important;border:1px solid #3a3f55!important;border-radius:10px;padding:8px 10px}',
+    'body:not(.dark) #sidebar#sidebar #lc-server-sort{background:#f5f8fd!important;color:#1c2030!important;border-color:#c4cfe0!important}',
+    '#groups-list .lc-drop-slot{background:rgba(127,127,160,.25)!important;border:1px dashed rgba(127,127,160,.6)!important;border-radius:10px;box-shadow:none!important}',
+    '#groups-list .lc-drop-slot>*{visibility:hidden}',
+    '#server-call-bar{background:linear-gradient(135deg,#4f46e5,#4338ca)!important}#server-call-bar .scb-join{color:#4338ca!important}',
+    '#lc-settings-body :is(.gc-primary,button.gc-primary),#lc-settings-body .lc-classic-inside button:not([class*="danger"]){background:#4f46e5!important;color:#fff!important;border:0!important}',
+    'svg.lc-sym{width:18px;height:18px;vertical-align:-4px;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  // Owner: two clear buttons under your name.
+  const orange = document.getElementById('admin-servers-btn'), red = document.getElementById('admin-hub-btn'), me = document.getElementById('my-avatar');
+  if (orange && red && me) {
+    const row = document.createElement('div'); row.id = 'lc-owner-row';
+    me.parentElement.insertAdjacentElement('afterend', row);
+    row.append(orange, red);
+    orange.textContent = 'Owner'; red.textContent = 'Admin Panel';
+    orange.title = 'You are the owner'; orange.onclick = () => window.openProfileModal && window.openProfileModal();
+  }
+
+  // One style of symbol everywhere in buttons and titles (never in messages or names).
+  const P = {
+    '\uD83D\uDCDE': '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/>',
+    '\uD83D\uDCF9': '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+    '\uD83D\uDCF7': '<path d="M4 7h3l2-3h6l2 3h3v13H4Z"/><circle cx="12" cy="13" r="3.5"/>',
+    '\uD83D\uDCCE': '<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17a1.7 1.7 0 0 1-2.4-2.4L14.5 7"/>',
+    '\uD83C\uDFA4': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    '\uD83D\uDD0D': '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    '\uD83D\uDC65': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 7M18 14a7 7 0 0 1 4 6"/>',
+    '\uD83C\uDF10': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    '\uD83E\uDD16': '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>',
+    '\uD83D\uDDD3': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    '\uD83D\uDDD1': '<path d="M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+    '\u270F': '<path d="m4 20 4-1L20 7l-3-3L5 16Z"/>',
+    '\uD83D\uDCCB': '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/>',
+    '\u21A9': '<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',
+    '\uD83D\uDCCC': '<path d="M9 3h6l-1 6 4 4H6l4-4ZM12 13v8"/>',
+    '\uD83D\uDEE1': '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/>'
+  };
+  P['\u2659'] = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+  P['\u2727'] = '<path d="M18.4 3.6a2 2 0 0 1 2.8 2.8L12 15.6 8.4 12ZM7 14c-2 0-3 1.5-3 3.5 0 1.2-.6 2-1.5 2.5 3.5 1 7.5 0 7.5-3 0-1.7-1.3-3-3-3Z"/>';
+  P['\u2667'] = P['\uD83D\uDEE1'];   // Privacy & Safety: shield
+  P['\u2664'] = '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4ZM10 21h4"/>';
+  P['\u25D0'] = '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>';
+  P['\u266C'] = '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>';
+  P['\u25A6'] = '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>';
+  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"]', SKIP = '#messages,#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
+  const find = new RegExp('(' + Object.keys(P).join('|') + ')\uFE0F?');
+  const swap = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (walker.nextNode()) { const t = walker.currentNode, el = t.parentElement; if (find.test(t.nodeValue) && el && el.closest(WHERE) && !el.closest(SKIP)) found.push(t); }
+    found.forEach(node => {
+      let t = node, m;
+      while ((m = find.exec(t.nodeValue))) {
+        const rest = t.splitText(m.index); rest.nodeValue = rest.nodeValue.slice(m[0].length);
+        const holder = document.createElement('span'); holder.innerHTML = '<svg class="lc-sym" viewBox="0 0 24 24" aria-hidden="true">' + P[m[1]] + '</svg>';
+        rest.parentNode.insertBefore(holder.firstChild, rest); t = rest;
+      }
+    });
+    // no divider line under the relay recovery setting
+    document.querySelectorAll('#lc-settings-body label,#lc-settings-body b,#lc-settings-body strong,#lc-settings-body span,#lc-settings-body div').forEach(e => {
+      if (e.childElementCount === 0 && e.textContent.trim() === 'Relayed call recovery window') {
+        for (let row = e.parentElement, i = 0; row && i < 3 && row.id !== 'lc-settings-body'; row = row.parentElement, i++) row.style.setProperty('border-bottom', '0', 'important');
+      }
+    });
+  };
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; swap(); }); } };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  later();
+
+  // Settings: every tab starts at the top; Calendar & Tasks and AI Assistant live in the menu now.
+  document.addEventListener('click', e => {
+    if (e.target.closest('#lc-settings-menu button') || e.target.closest('#lc-dock-settings')) setTimeout(() => {
+      const main = document.getElementById('lc-settings-main'); if (main) { main.scrollTop = 0; const b = document.getElementById('lc-settings-body'); if (b) b.scrollTop = 0; }
+      const menu = document.getElementById('lc-settings-menu');
+      if (!menu || menu.querySelector('.lc-moved')) return;
+      const last = menu.querySelector('[data-lc-tab="apps"]');
+      [['Calendar & Tasks', () => [...document.querySelectorAll('#lc-classic-widgets button')].find(b => /Calendar/.test(b.textContent))],
+       ['AI Assistant', () => [...document.querySelectorAll('.header-actions button')].find(b => /AI/.test(b.textContent))]].reverse().forEach(([name, original]) => {
+        if (!original()) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'lc-moved ' + (last ? last.className.replace('lc-selected', '') : ''); b.textContent = name;
+        b.onclick = () => { const o = original(); document.getElementById('lc-settings-close').click(); if (o) o.click(); };
+        b.insertAdjacentHTML('afterbegin', '<svg class="lc-tab" viewBox="0 0 24 24">' + (name === 'AI Assistant' ? '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>' : '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>') + '</svg> ');
+        if (last) last.insertAdjacentElement('afterend', b); else menu.append(b);
+      });
+    }, 30);
+  }, true);
+
+  // Dragging a server: one copy follows the mouse, a grey slot shows where it lands.
+  const list = document.getElementById('groups-list');
+  if (list) {
+    let row = null;
+    list.addEventListener('dragstart', e => { row = [...list.children].find(c => c.contains(e.target)); setTimeout(() => row && row.classList.add('lc-drop-slot'), 0); });
+    list.addEventListener('dragend', () => { list.querySelectorAll('.lc-drop-slot').forEach(x => x.classList.remove('lc-drop-slot')); row = null; });
+  }
+
+  const same = document.createElement('style');   // server search and sort box as wide as everything else
+  same.textContent = '#sidebar#sidebar #lc-server-sort,#sidebar#sidebar input[placeholder^="Search servers"]{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}';
+  document.head.appendChild(same);
 })();
