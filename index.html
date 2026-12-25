@@ -21352,17 +21352,17 @@ w.appendChild(body);
 
 // mod notices, announcements) by right-clicking or long-pressing it.
 
-if (currentChatData && currentChatData.isGroup && getMyRole(currentChatData.groupId) === 'owner') {
+if (currentChatData && currentChatData.isGroup && (isOwnerAccount() || getMyRole(currentChatData.groupId) === 'owner')) {
 
 body.style.cursor = 'context-menu';
 
-body.title = 'Owner: right-click or long-press to delete';
+
 
 let sysPress;
 
-body.addEventListener('contextmenu', (e) => { e.preventDefault(); ownerDeleteMessage(msgKey); });
+body.addEventListener('contextmenu', (e) => { e.preventDefault(); window.lcSystemMenu?.(e, () => ownerDeleteMessage(msgKey)); });
 
-body.addEventListener('touchstart', () => { sysPress = setTimeout(() => ownerDeleteMessage(msgKey), 500); });
+body.addEventListener('touchstart', (e) => { const at=e.touches[0]; sysPress = setTimeout(() => window.lcSystemMenu?.(at, () => ownerDeleteMessage(msgKey)), 500); });
 
 body.addEventListener('touchend', () => clearTimeout(sysPress));
 
@@ -39281,7 +39281,7 @@ const pr=box(card,'lc-settings-row');text(pr,'Display name',publicData.displayNa
 
 const statusRow=box(card,'lc-settings-row');text(statusRow,'My status','Choose Online, Idle, Do Not Disturb, Sleeping, or Appear Offline; set a custom message.');action(statusRow,'Change status',()=>{closeSettings();if(typeof openStatusModal==='function')openStatusModal()},'lc-secondary');
 
-const emailCard=box(parent);emailCard.append(create('h2','','Email login'));const emailRow=box(emailCard,'lc-settings-row');text(emailRow,'Account email',auth.currentUser?.email?.endsWith('@chatapp.local')?'No real email connected':(auth.currentUser?.email||'No email'));if(auth.currentUser?.email?.endsWith('@chatapp.local'))action(emailRow,'Connect verified email for recovery',()=>startAttachEmail());emailCard.append(create('p','lc-muted','One recovery email belongs to one Firebase account. Connecting an email already used by another account is blocked. Verified email lets you use email login and password recovery. Username-only accounts without an email must contact grinchtaffytwo@gmail.com for help.'));
+const emailCard=box(parent);emailCard.append(create('h2','','Email login'));const emailRow=box(emailCard,'lc-settings-row');text(emailRow,'Account email',auth.currentUser?.email?.endsWith('@chatapp.local')?'No real email connected':(auth.currentUser?.email||'No email'));if(auth.currentUser?.email?.endsWith('@chatapp.local'))action(emailRow,'Connect verified email for recovery',()=>startAttachEmail());emailCard.append(create('p','lc-muted','Each account has its own email. Your email is where your verification code is sent.'));
 
 const googleCard=box(parent);googleCard.append(create('h2','','Google Sign-In'));
 
@@ -39338,6 +39338,9 @@ pwd.append(create('p','lc-muted','This account currently uses Google sign-in, no
 }
 
 const old=passwordField(pwd,'Current password'), next=passwordField(pwd,'New password'), verify=passwordField(pwd,'Confirm new password');
+{ pwd.querySelectorAll('button').forEach(b=>{ if(/👁|🙈|show|hide/i.test(b.textContent+(b.getAttribute('aria-label')||''))) b.style.display='none'; });
+const show=create('label','lc-showpw'), tick=document.createElement('input'); tick.type='checkbox'; show.append(tick,document.createTextNode(' Show passwords')); pwd.append(show);
+tick.onchange=()=>pwd.querySelectorAll('input:not([type=checkbox])').forEach(i=>i.type=tick.checked?'text':'password'); }
 
 const msg=create('p','lc-muted','Use a unique password with at least 8 characters.');pwd.append(msg);
 

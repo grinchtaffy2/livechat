@@ -677,7 +677,7 @@ window.promptTimedBan = function (uid, username) {
 // ----- One blue everywhere, friend boxes above the friends list, search in Discover -----
 (function () {
   const st = document.createElement('style');
-  st.textContent = '#sidebar#sidebar button:is(.action-btn,[class*="filter"],[onclick*="Discover"],[onclick*="FriendRequest"],[onclick*="Filter"]),#chat-input-area .action-btn{background:#4f46e5!important;color:#fff!important}'
+  st.textContent = '#sidebar#sidebar button:is(.action-btn,[class*="filter"],[onclick*="FriendRequest"],[onclick*="Filter"]),#chat-input-area .action-btn{background:#4f46e5!important;color:#fff!important}'
     + '#sidebar#sidebar button[class*="filter"]:not(.active){background:rgba(79,70,229,.25)!important;color:inherit!important}'
     + ':is(.my-avatar,#lc-account-dock [class*="av"],#friends-list [class*="av"],#messages [class*="av"]):not(img):not(:has(img)){background-color:#4f46e5}'
     + '#lc-server-sort,#lc-discover-search{width:100%;box-sizing:border-box;margin:6px 0}';
@@ -802,7 +802,17 @@ window.promptTimedBan = function (uid, username) {
   P['\u25D0'] = '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>';
   P['\u266C'] = '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>';
   P['\u25A6'] = '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>';
-  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"]', SKIP = '#messages,#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
+  P['\u2709'] = P['\uD83D\uDCE7'] = P['\uD83D\uDCE8'] = P['\uD83D\uDCE9'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>';
+  P['\uD83E\uDDE9'] = '<path d="M5 8h4a2.5 2.5 0 1 1 5 0h5v4a2.5 2.5 0 1 1 0 5v3H5Z"/>';
+  P['\u2694'] = '<path d="M4 4l12 12M20 4 8 16M5 15l4 4M19 15l-4 4"/>';
+  P['\u265F'] = '<circle cx="12" cy="6" r="3"/><path d="M9 20h6l-2-9h-2ZM6 21h12"/>';
+  P['\uD83D\uDCCA'] = '<path d="M5 20V10M12 20V4M19 20v-7"/>';
+  P['\uD83C\uDFAE'] = '<rect x="2" y="8" width="20" height="10" rx="5"/><path d="M7 11v4M5 13h4M16 12h.01M18 14h.01"/>';
+  P['\u25B6'] = '<path d="M7 5v14l12-7Z"/>';
+  P['\uD83D\uDD14'] = P['\u2664']; P['\uD83D\uDC64'] = P['\u2659']; P['\uD83D\uDCAC'] = '<path d="M4 5h16v11H9l-5 4Z"/>';
+  P['\uD83D\uDD12'] = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+  P['\uD83C\uDFA8'] = P['\u2727']; P['\uD83D\uDD0A'] = '<path d="M4 9v6h4l5 4V5L8 9ZM17 9a4 4 0 0 1 0 6"/>';
+  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],.msg-system,#chat-header,.lc-classic-inside', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
   const find = new RegExp('(' + Object.keys(P).join('|') + ')\uFE0F?');
   const swap = () => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
@@ -815,6 +825,7 @@ window.promptTimedBan = function (uid, username) {
         rest.parentNode.insertBefore(holder.firstChild, rest); t = rest;
       }
     });
+    document.querySelectorAll('#chat-header button').forEach(b => { const two = b.querySelectorAll('svg.lc-sym'); if (two.length > 1 && /call|video|voice/i.test(b.title + b.getAttribute('onclick'))) two[two.length - 1].remove(); });
     // no divider line under the relay recovery setting
     document.querySelectorAll('#lc-settings-body label,#lc-settings-body b,#lc-settings-body strong,#lc-settings-body span,#lc-settings-body div').forEach(e => {
       if (e.childElementCount === 0 && e.textContent.trim() === 'Relayed call recovery window') {
@@ -856,4 +867,84 @@ window.promptTimedBan = function (uid, username) {
   const same = document.createElement('style');   // server search and sort box as wide as everything else
   same.textContent = '#sidebar#sidebar #lc-server-sort,#sidebar#sidebar input[placeholder^="Search servers"]{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}';
   document.head.appendChild(same);
+})();
+
+// ----- Everything follows the theme (light, dark and the others) -----
+(function () {
+  const root = document.documentElement;
+  const solid = (el, fallback) => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (c && !/rgba\(.*, 0\)|transparent/.test(c)) return c; } return fallback; };
+  const colours = () => {
+    const dark = document.body.classList.contains('dark') || /theme-(rose|slate)/.test(document.body.className);
+    const head = document.getElementById('chat-header'), side = document.getElementById('sidebar');
+    const panel = solid(side, dark ? '#1c203a' : '#dce4ef');
+    const set = (k, v) => root.style.setProperty(k, v);
+    set('--lcx-panel', panel);
+    set('--lcx-text', head ? getComputedStyle(head).color : (dark ? '#e7e9f0' : '#1c2030'));
+    if (dark) { set('--lcx-text', '#e7e9f0'); set('--lcx-card', 'rgba(255,255,255,.07)'); set('--lcx-line', 'rgba(255,255,255,.14)'); set('--lcx-menu', '#1e2235'); set('--lcx-field', '#232735'); }
+    else { set('--lcx-text', '#1c2030'); set('--lcx-card', 'rgba(30,40,90,.07)'); set('--lcx-line', 'rgba(30,40,90,.16)'); set('--lcx-menu', '#ffffff'); set('--lcx-field', '#f5f8fd'); }
+  };
+  new MutationObserver(colours).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  colours();
+  const st = document.createElement('style');
+  st.textContent = [
+    '#chat-header button,#chat-header button svg{color:var(--lcx-text)!important}',
+    '#messages .msg-system .sys-body,#messages .msg-system .sys-body.mod{background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important}',
+    '#messages .msg-system .sys-body.announce{background:#4f46e5!important;color:#fff!important}',
+    '.server-ctx-menu,#lc-sys-menu{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
+    '.server-ctx-menu button{color:var(--lcx-text)!important}.server-ctx-menu button:hover{background:var(--lcx-card)!important}',
+    '#lc-sys-menu{position:fixed;z-index:2147483000;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.35)}#lc-sys-menu button{background:transparent!important;color:#e5484d!important;border:0;padding:9px 16px;font-weight:700}',
+    '#groups-list .role-badge,#groups-list .role-badge:is(.owner,.admin),.role-badge.admin,.role-badge.owner{background:#d97706!important;background-image:none!important;color:#fff!important}',
+    'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px var(--lcx-field) inset!important;-webkit-text-fill-color:var(--lcx-text)!important}',
+    // settings pages
+    '#lc-settings-body button[class*="preview"],#lc-settings-body button[class*="secondary"],#lc-settings-body audio+button{background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:0!important}',
+    '#lc-settings-body .lc-settings-row{border-bottom:0!important}',
+    '#lc-settings-body .lc-settings-row span,#lc-settings-body .lc-settings-row small{display:block}',
+    '#lc-settings-body :is(.lc-device-box,[class*="permission"]){background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:0!important}',
+    '#lc-settings-body .lc-classic-inside .set-section{background:var(--lcx-card)!important;border:0!important;border-radius:8px!important;padding:16px!important;margin:0 0 16px!important}',
+    '#lc-settings-body .lc-classic-inside :is(label,.set-row,.widget-row,div){border-bottom:0!important;border-top:0!important;text-transform:none!important}',
+    '#lc-settings-body .lc-classic-inside :is(small,.set-desc){display:block;opacity:.75;font-weight:400}',
+    '#lc-settings-body .lc-hide-row{display:none!important}',
+    'body.lc-moving #app-settings-modal{visibility:hidden!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  window.lcSystemMenu = (at, remove) => {
+    document.getElementById('lc-sys-menu')?.remove();
+    const owner = (typeof isOwnerAccount === 'function' && isOwnerAccount()) || getMyRole(currentChatData.groupId) === 'owner';
+    if (!owner) return;
+    const m = document.createElement('div'); m.id = 'lc-sys-menu';
+    const b = m.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = 'Delete for everyone';
+    b.onclick = () => { m.remove(); remove(); };
+    document.body.appendChild(m);
+    m.style.left = Math.max(8, Math.min(at.clientX, innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = Math.max(8, Math.min(at.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
+    setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
+  };
+
+  // Member panel lines up at once, "admin" is capitalised, setting descriptions sit under their titles.
+  let waiting = false;
+  const tidy = () => {
+    waiting = false;
+    const head = document.getElementById('chat-header'), panel = document.getElementById('lc-members-panel');
+    if (head && panel && panel.offsetWidth && innerWidth >= 769) panel.style.setProperty('top', head.offsetHeight + 'px', 'important');
+    document.querySelectorAll('#app-screen span,#app-screen div,#app-screen small').forEach(e => {
+      if (!e.childElementCount && /[·•]\s*admin\b/.test(e.textContent) && !e.closest('#messages')) e.textContent = e.textContent.replace(/([·•]\s*)admin\b/g, '$1Admin');
+    });
+    document.querySelectorAll('#lc-settings-body .lc-settings-row').forEach(r => { if (/App switcher shortcut/.test(r.textContent)) r.classList.add('lc-hide-row'); });
+    document.querySelectorAll('#lc-settings-body b,#lc-settings-body strong').forEach(e => { if (/recovery (grace|window)/i.test(e.textContent)) e.style.display = 'block'; });
+  };
+  new MutationObserver(() => { if (!waiting) { waiting = true; requestAnimationFrame(tidy); } }).observe(document.getElementById('app-screen'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+  // Classic Settings: no flash of the old pop-up.
+  window.addEventListener('click', e => {
+    if (!e.target.closest('#lc-settings-menu [data-lc-tab="advanced"]')) return;
+    document.body.classList.add('lc-moving');
+    setTimeout(() => document.body.classList.remove('lc-moving'), 900);
+  }, true);
+
+  // Opened the AI Assistant from Settings? Closing it brings you back to Settings.
+  const ai = document.getElementById('ai-workspace');
+  let fromSettings = false;
+  document.addEventListener('click', e => { const b = e.target.closest('#lc-settings-menu .lc-moved'); if (b && /AI Assistant/.test(b.textContent)) fromSettings = true; }, true);
+  if (ai) new MutationObserver(() => { if (fromSettings && ai.classList.contains('hidden')) { fromSettings = false; document.getElementById('lc-dock-settings').click(); } }).observe(ai, { attributes: true, attributeFilter: ['class'] });
 })();
