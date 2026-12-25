@@ -1,3 +1,20 @@
+// Page watchers used by the extras below. They are slowed on purpose so they can never freeze a slow computer.
+// Add ?safe to the end of the address to switch the watchers off when looking for a problem.
+window.LcWatch = window.LcWatch || class {
+  constructor(callback) {
+    let waiting = false, records = [], runs = 0, since = Date.now();
+    this.native = new MutationObserver(list => {
+      if (/[?&]safe\b/.test(location.search)) return;
+      records.push(...list.slice(0, 200));
+      if (waiting) return;
+      waiting = true;
+      if (Date.now() - since > 10000) { since = Date.now(); runs = 0; }
+      setTimeout(() => { waiting = false; const batch = records; records = []; runs++; callback(batch, this); }, runs > 30 ? 2000 : 120);
+    });
+  }
+  observe(target, options) { this.native.observe(target, options); }
+  disconnect() { this.native.disconnect(); }
+};
 /* Grinchtaffy LiveChat - sign-up, log-in and email-code screens that talk to your own server.
    Loaded at the very end of the page, so it replaces the old Firebase versions of these functions. */
 (function () {
@@ -294,7 +311,7 @@ window.promptTimedBan = function (uid, username) {
   document.head.appendChild(st);
   // Stop "save password?" popping up later: empty the password boxes once you are logged in.
   const app = document.getElementById('app-screen');
-  if (app) new MutationObserver(() => {
+  if (app) new LcWatch(() => {
     if (!app.classList.contains('hidden')) setTimeout(() => document.querySelectorAll('#auth-screen input[id*="password"]').forEach(i => { i.value = ''; }), 1500);
   }).observe(app, { attributes: true, attributeFilter: ['class'] });
 })();
@@ -352,8 +369,8 @@ window.promptTimedBan = function (uid, username) {
     bar.style.setProperty('color', c.color, 'important');
     bar.style.setProperty('border-bottom', c.borderBottomWidth + ' solid ' + c.borderBottomColor, 'important');
   };
-  new MutationObserver(match).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
-  new MutationObserver(match).observe(bar, { attributes: true, attributeFilter: ['class'] });
+  new LcWatch(match).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+  new LcWatch(match).observe(bar, { attributes: true, attributeFilter: ['class'] });
   match();
 })();
 
@@ -387,7 +404,7 @@ window.promptTimedBan = function (uid, username) {
       if (Math.abs(left - r.left) > 1) menu.style.left = (parseFloat(menu.style.left || 0) + (left - r.left) / zoom) + 'px';
       if (Math.abs(top - r.top) > 1) menu.style.top = (parseFloat(menu.style.top || 0) + (top - r.top) / zoom) + 'px';
     };
-    new MutationObserver(fit).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
+    new LcWatch(fit).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   const icon = document.querySelector('#lc-dock-settings svg');   // same gear for server settings
@@ -395,7 +412,7 @@ window.promptTimedBan = function (uid, username) {
     if (!icon || g.querySelector('svg')) return;
     const c = icon.cloneNode(true); c.removeAttribute('style'); g.textContent = ''; g.appendChild(c);
   });
-  new MutationObserver(gears).observe(document.body, { childList: true, subtree: true });
+  new LcWatch(gears).observe(document.body, { childList: true, subtree: true });
   gears();
 
   const list = document.getElementById('admin-list');   // Admin Hub: click a name to see who it is
@@ -463,7 +480,7 @@ window.promptTimedBan = function (uid, username) {
     found.forEach(swap);
   };
   scan(document.body);
-  new MutationObserver(list => list.forEach(x => x.type === 'characterData' ? swap(x.target) : x.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) scan(n); })))
+  new LcWatch(list => list.forEach(x => x.type === 'characterData' ? swap(x.target) : x.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) scan(n); })))
     .observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 
@@ -478,7 +495,7 @@ window.promptTimedBan = function (uid, username) {
 // ----- "No messages yet" goes away, server search and drag to reorder, Pause LiveChat -----
 (function () {
   const messages = document.getElementById('messages');
-  if (messages) new MutationObserver(() => {
+  if (messages) new LcWatch(() => {
     if (messages.querySelector('.msg')) messages.querySelectorAll('.chat-empty-state').forEach(e => e.remove());
   }).observe(messages, { childList: true, subtree: true });
 
@@ -519,7 +536,7 @@ window.promptTimedBan = function (uid, username) {
       try { localStorage.setItem(key(), JSON.stringify(items().map(e => e.dataset.lcGroup))); } catch (e) {}
       dragged = null;
     });
-    new MutationObserver(() => { if (!dragged) arrange(); }).observe(list, { childList: true });
+    new LcWatch(() => { if (!dragged) arrange(); }).observe(list, { childList: true });
   }
 
   // Pause: a maintenance screen for everyone except the owner (who keeps a small "reopen" button).
@@ -617,7 +634,7 @@ window.promptTimedBan = function (uid, username) {
     document.querySelectorAll('input[type=color]').forEach(c => { if (/Banner color/.test(c.parentElement.textContent)) c.parentElement.classList.add('lc-banner-box'); });
   };
   let queued = false;
-  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); } }).observe(document.body, { childList: true, subtree: true });
+  new LcWatch(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); } }).observe(document.body, { childList: true, subtree: true });
   decorate();
 
   // Servers: sort menu, and dragging switches to your own (custom) order.
@@ -643,7 +660,7 @@ window.promptTimedBan = function (uid, username) {
       if (sorted.some((el, n) => el !== items[n])) sorted.forEach(el => list.appendChild(el));
     };
     pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
-    new MutationObserver(() => { if (!held) apply(); }).observe(list, { childList: true });
+    new LcWatch(() => { if (!held) apply(); }).observe(list, { childList: true });
     list.addEventListener('dragstart', e => { held = [...list.children].find(c => c.contains(e.target)); });
     list.addEventListener('dragover', e => {
       const over = [...list.children].find(c => c.contains(e.target));
@@ -694,7 +711,7 @@ window.promptTimedBan = function (uid, username) {
     results.parentNode.insertBefore(box, results);
     const filter = () => [...results.children].forEach(c => { c.style.display = c.textContent.toLowerCase().includes(box.value.trim().toLowerCase()) ? '' : 'none'; });
     box.oninput = filter;
-    new MutationObserver(filter).observe(results, { childList: true });
+    new LcWatch(filter).observe(results, { childList: true });
   }
 })();
 
@@ -835,7 +852,7 @@ window.promptTimedBan = function (uid, username) {
   };
   let queued = false;
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; swap(); }); } };
-  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  new LcWatch(later).observe(document.body, { childList: true, subtree: true, characterData: true });
   later();
 
   // Settings: every tab starts at the top; Calendar & Tasks and AI Assistant live in the menu now.
@@ -883,7 +900,7 @@ window.promptTimedBan = function (uid, username) {
     if (dark) { set('--lcx-text', '#e7e9f0'); set('--lcx-card', 'rgba(255,255,255,.07)'); set('--lcx-line', 'rgba(255,255,255,.14)'); set('--lcx-menu', '#1e2235'); set('--lcx-field', '#232735'); }
     else { set('--lcx-text', '#1c2030'); set('--lcx-card', 'rgba(30,40,90,.07)'); set('--lcx-line', 'rgba(30,40,90,.16)'); set('--lcx-menu', '#ffffff'); set('--lcx-field', '#f5f8fd'); }
   };
-  new MutationObserver(colours).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new LcWatch(colours).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   colours();
   const st = document.createElement('style');
   st.textContent = [
@@ -933,7 +950,7 @@ window.promptTimedBan = function (uid, username) {
     document.querySelectorAll('#lc-settings-body .lc-settings-row').forEach(r => { if (/App switcher shortcut/.test(r.textContent)) r.classList.add('lc-hide-row'); });
     document.querySelectorAll('#lc-settings-body b,#lc-settings-body strong').forEach(e => { if (/recovery (grace|window)/i.test(e.textContent)) e.style.display = 'block'; });
   };
-  new MutationObserver(() => { if (!waiting) { waiting = true; requestAnimationFrame(tidy); } }).observe(document.getElementById('app-screen'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  new LcWatch(() => { if (!waiting) { waiting = true; requestAnimationFrame(tidy); } }).observe(document.getElementById('app-screen'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 
   // Classic Settings: no flash of the old pop-up.
   window.addEventListener('click', e => {
@@ -946,5 +963,60 @@ window.promptTimedBan = function (uid, username) {
   const ai = document.getElementById('ai-workspace');
   let fromSettings = false;
   document.addEventListener('click', e => { const b = e.target.closest('#lc-settings-menu .lc-moved'); if (b && /AI Assistant/.test(b.textContent)) fromSettings = true; }, true);
-  if (ai) new MutationObserver(() => { if (fromSettings && ai.classList.contains('hidden')) { fromSettings = false; document.getElementById('lc-dock-settings').click(); } }).observe(ai, { attributes: true, attributeFilter: ['class'] });
+  if (ai) new LcWatch(() => { if (fromSettings && ai.classList.contains('hidden')) { fromSettings = false; document.getElementById('lc-dock-settings').click(); } }).observe(ai, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ----- Server tag, header buttons -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#chat-header button:hover{background:rgba(127,127,170,.28)!important;color:var(--lcx-text)!important;filter:none!important}',
+    '#lc-server-header-tag.lc-tag-adopted{border-color:#4f46e5!important;box-shadow:none!important;outline:0!important}',
+    '#lc-server-header-tag:focus,#lc-server-header-tag:active{outline:0!important;box-shadow:none!important}',
+    '#chat-header.lc-settling :is(#lc-server-header-tag,#lc-server-quick-invite){visibility:hidden!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+  const head = document.getElementById('chat-header');
+  if (!head) return;
+  let last = '', timer = 0;
+  document.addEventListener('click', e => {   // switching chats: show the invite and tag buttons together
+    if (!e.target.closest('#groups-list,#friends-list')) return;
+    head.classList.add('lc-settling'); clearTimeout(timer);
+    timer = setTimeout(() => head.classList.remove('lc-settling'), 700);
+  }, true);
+})();
+
+// ----- Conversation tools and the windows it opens -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    'dialog,dialog[open]{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
+    'dialog :is(h1,h2,h3,h4,p,label,span,strong,small,legend){color:var(--lcx-text)!important}',
+    'dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--lcx-field)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:8px!important;padding:8px 10px!important;margin:4px 0;box-sizing:border-box}',
+    'dialog :is(div,section,fieldset,article){background-color:transparent!important;border-color:var(--lcx-line)!important}',
+    'dialog button{margin:4px 8px 4px 0!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+// ----- White buttons in dark mode get theme colours; tall pop-ups can scroll -----
+(function () {
+  const fix = () => {
+    if (/[?&]safe\b/.test(location.search)) return;
+    const dark = document.body.classList.contains('dark') || /theme-(rose|slate)/.test(document.body.className);
+    document.querySelectorAll('button').forEach(b => {
+      if (!dark || !b.offsetWidth || b.closest('#messages')) return;
+      const c = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (c.length >= 3 && c[0] > 215 && c[1] > 215 && c[2] > 215 && (c[3] === undefined || c[3] > 0.6)) {
+        b.style.setProperty('background', 'rgba(127,127,170,.25)', 'important'); b.style.setProperty('color', '#e7e9f0', 'important');
+      }
+    });
+    document.querySelectorAll('body > * , body > * > *').forEach(e => {
+      if (e.offsetHeight > innerHeight && getComputedStyle(e).position !== 'static' && e.querySelector('button') && !e.matches('#app-screen,#auth-screen,#sidebar,#chat-area')) {
+        const s = getComputedStyle(e);
+        if (s.borderTopLeftRadius !== '0px') { e.style.setProperty('max-height', '94%', 'important'); e.style.setProperty('overflow-y', 'auto', 'important'); }
+      }
+    });
+  };
+  document.addEventListener('click', () => { setTimeout(fix, 150); setTimeout(fix, 600); }, true);
 })();

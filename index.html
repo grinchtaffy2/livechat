@@ -40763,6 +40763,8 @@ const {tag,name,uid}=target,known=(appPrefs.tagDecisions||{})[gid];
 
 if(!manual&&(!pref('tagPromptsEnabled',true)||known===tag||(appPrefs.tagSilencedServers||{})[gid]||(localChoice(uid).groupId===gid&&localChoice(uid).tag===tag)))return;
 
+if(localChoice(uid).groupId===gid&&localChoice(uid).tag===tag){if(manual&&confirm('Remove tag ['+tag+']?'))setMyTag('');return;}
+
 const modal=$('lc-adopt-modal');if(!modal)return;
 
 adoptionBusy=true;adoptionTarget=target;$('lc-adopt-tag').textContent=tag;$('lc-adopt-name').textContent=name;
@@ -41383,7 +41385,7 @@ for(const key of Object.keys(mutualCache))delete mutualCache[key];
 
 }
 
-function initial(){addTopShortcut();addPanel();oldSettings();wireAtSuggestions();const headerTag=created('button','call-header-btn lc-server-header-tag');headerTag.type='button';headerTag.id='lc-server-header-tag';headerTag.hidden=true;headerTag.onclick=()=>{if(currentChatData?.isGroup)mayAdopt(currentChatData.groupId,true)};$('chat-header-name')?.after(headerTag);const modal=created('div','lc-tag-modal');modal.id='lc-adopt-modal';modal.innerHTML=`<div class="lc-tag-dialog" role="dialog" aria-modal="true" aria-label="Adopt server tag"><div class="lc-tag-hero">✦ SERVER TAG INVITE</div><h2>Represent <span id="lc-adopt-name"></span>?</h2><div class="lc-giant-tag" id="lc-adopt-tag"></div><p>Adopt this server tag? It will appear beside your name. You can hide it or disable tag invites anytime in Settings → Profiles.</p><label id="lc-adopt-silence-label" hidden style="display:block;margin:12px auto;color:#d6e3fc;font-size:13px"><input type="checkbox" id="lc-adopt-silence"> Stop showing tag requests from this server</label><div class="lc-tag-actions"><button type="button" id="lc-tag-no">Not now</button><button type="button" id="lc-tag-yes">Adopt tag</button></div></div>`;doc.body.append(modal);$('lc-tag-no').onclick=()=>decideAdoption(false);$('lc-tag-yes').onclick=()=>decideAdoption(true);
+function initial(){addTopShortcut();addPanel();oldSettings();wireAtSuggestions();const headerTag=created('button','call-header-btn lc-server-header-tag');headerTag.type='button';headerTag.id='lc-server-header-tag';headerTag.hidden=true;headerTag.onclick=()=>{if(currentChatData?.isGroup)mayAdopt(currentChatData.groupId,true)};$('chat-header-name')?.after(headerTag);const modal=created('div','lc-tag-modal');modal.id='lc-adopt-modal';modal.innerHTML=`<div class="lc-tag-dialog" role="dialog" aria-modal="true" aria-label="Adopt server tag"><div class="lc-tag-hero">✦ SERVER TAG INVITE</div><h2>Represent <span id="lc-adopt-name"></span>?</h2><div class="lc-giant-tag" id="lc-adopt-tag"></div><p>Adopt this server tag?</p><label id="lc-adopt-silence-label" hidden style="display:block;margin:12px auto;color:#d6e3fc;font-size:13px"><input type="checkbox" id="lc-adopt-silence"> Stop showing tag requests from this server</label><div class="lc-tag-actions"><button type="button" id="lc-tag-no">Not now</button><button type="button" id="lc-tag-yes">Adopt tag</button></div></div>`;doc.body.append(modal);$('lc-tag-no').onclick=()=>decideAdoption(false);$('lc-tag-yes').onclick=()=>decideAdoption(true);
 
 const adminEditor=created('div','modal-overlay hidden');adminEditor.id='lc-admin-identity-modal';
 
