@@ -373,17 +373,21 @@ window.promptTimedBan = function (uid, username) {
   ].join('\n');
   document.head.appendChild(st);
 
-  const menu = document.getElementById('reaction-menu');   // right-click menu: keep it on screen
+  const menu = document.getElementById('reaction-menu');   // right-click menu: flip to the other side when there is no room
   if (menu) {
+    let mouse = null;
+    document.addEventListener('contextmenu', e => { mouse = { x: e.clientX, y: e.clientY }; }, true);
     const fit = () => {
-      if (menu.classList.contains('hidden')) return;
+      if (!mouse || menu.classList.contains('hidden')) return;
       const r = menu.getBoundingClientRect(), pad = 8;
-      const left = Math.max(pad, Math.min(r.left, document.documentElement.clientWidth - r.width - pad));
-      const top = Math.max(pad, Math.min(r.top, document.documentElement.clientHeight - r.height - pad));
-      if (Math.abs(left - r.left) > 1) menu.style.left = (parseFloat(menu.style.left) + left - r.left) + 'px';
-      if (Math.abs(top - r.top) > 1) menu.style.top = (parseFloat(menu.style.top) + top - r.top) + 'px';
+      const zoom = r.width / menu.offsetWidth || 1;
+      let left = mouse.x + r.width + pad > innerWidth ? mouse.x - r.width : mouse.x;
+      let top = mouse.y + r.height + pad > innerHeight ? mouse.y - r.height : mouse.y;
+      left = Math.max(pad, left); top = Math.max(pad, top);
+      if (Math.abs(left - r.left) > 1) menu.style.left = (parseFloat(menu.style.left || 0) + (left - r.left) / zoom) + 'px';
+      if (Math.abs(top - r.top) > 1) menu.style.top = (parseFloat(menu.style.top || 0) + (top - r.top) / zoom) + 'px';
     };
-    new MutationObserver(() => setTimeout(fit, 60)).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
+    new MutationObserver(fit).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   const icon = document.querySelector('#lc-dock-settings svg');   // same gear for server settings
@@ -469,4 +473,275 @@ window.promptTimedBan = function (uid, username) {
   st.textContent = ':root body:has(#app-screen:not(.hidden)){height:var(--app-height,100dvh)!important}'
     + 'body:has(#app-screen:not(.hidden)) #lc-livechat-legal-footer{display:none!important}';
   document.head.appendChild(st);
+})();
+
+// ----- "No messages yet" goes away, server search and drag to reorder, Pause LiveChat -----
+(function () {
+  const messages = document.getElementById('messages');
+  if (messages) new MutationObserver(() => {
+    if (messages.querySelector('.msg')) messages.querySelectorAll('.chat-empty-state').forEach(e => e.remove());
+  }).observe(messages, { childList: true, subtree: true });
+
+  const list = document.getElementById('groups-list');
+  if (list) {
+    const find = document.createElement('input');
+    const other = document.getElementById('sidebar-search');
+    find.id = 'lc-server-search'; find.type = 'search'; find.placeholder = 'Search servers…'; find.autocomplete = 'off';
+    if (other) find.className = other.className;
+    find.style.cssText = 'display:block;width:calc(100% - 22px);box-sizing:border-box;margin:6px 11px;padding:8px 11px;font-size:13px;border-radius:10px;border:1px solid var(--line,#c9d0de);background:var(--lc-light-soft,#f6f8fc);color:inherit';
+    const dark = document.createElement('style');
+    dark.textContent = 'body.dark #lc-server-search{background:#232735!important;border-color:#333a55!important;color:#e7e9f0!important}';
+    document.head.appendChild(dark);
+    list.parentNode.insertBefore(find, list);
+    const key = () => 'lc:serverOrder:' + (currentUser && currentUser.uid);
+    const saved = () => { try { return JSON.parse(localStorage.getItem(key())) || []; } catch (e) { return []; } };
+    let dragged = null;
+    const items = () => [...list.querySelectorAll(':scope>[data-lc-group]')];
+    const arrange = () => {
+      const order = saved(), now = items(), rank = e => { const i = order.indexOf(e.dataset.lcGroup); return i < 0 ? 1e6 : i; };
+      const want = [...now].sort((a, b) => rank(a) - rank(b));
+      if (want.some((e, i) => e !== now[i])) want.forEach(e => list.appendChild(e));
+      const q = find.value.trim().toLowerCase();
+      items().forEach(e => { e.draggable = !q; e.style.display = !q || e.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+    };
+    find.oninput = arrange;
+    list.addEventListener('dragstart', e => { dragged = e.target.closest('[data-lc-group]'); if (dragged) e.dataTransfer.setData('text/plain', 'server'); });
+    list.addEventListener('dragover', e => {
+      const over = e.target.closest('[data-lc-group]');
+      if (!dragged || !over || over === dragged) return;
+      e.preventDefault();
+      const r = over.getBoundingClientRect();
+      list.insertBefore(dragged, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+    });
+    list.addEventListener('drop', e => e.preventDefault());
+    list.addEventListener('dragend', () => {
+      if (!dragged) return;
+      try { localStorage.setItem(key(), JSON.stringify(items().map(e => e.dataset.lcGroup))); } catch (e) {}
+      dragged = null;
+    });
+    new MutationObserver(() => { if (!dragged) arrange(); }).observe(list, { childList: true });
+  }
+
+  // Pause: a maintenance screen for everyone except the owner (who keeps a small "reopen" button).
+  let watching = null;
+  const show = v => {
+    let cover = document.getElementById('lc-paused'); if (cover) cover.remove();
+    if (!v || !v.on) return;
+    cover = document.createElement('div'); cover.id = 'lc-paused';
+    if (isAdminAccount()) {
+      cover.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147482000;background:#b45309;color:#fff;border-radius:999px;padding:6px 14px;font-weight:700';
+      cover.textContent = 'Site is paused for everyone else ';
+      const b = cover.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = 'Reopen';
+      b.onclick = () => db.ref('appConfig/lcPause').remove().catch(e => showToast(e.message));
+    } else {
+      cover.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:#141721;color:#e7e9f0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif';
+      cover.innerHTML = '<div style="font-size:52px">🛠️</div><h2>LiveChat is under maintenance</h2><p>We will be back soon.</p>';
+    }
+    document.body.appendChild(cover);
+  };
+  setInterval(() => {
+    const id = currentUser && currentUser.uid;
+    if (!id || watching === id) return;
+    watching = id;
+    db.ref('appConfig/lcPause').on('value', s => show(s.val()), () => { watching = null; });
+  }, 1000);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.textContent !== 'Pause LiveChat') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (confirm('Pause LiveChat for everyone except you?')) db.ref('appConfig/lcPause').set({ on: true }).then(() => { window.closeAdminHub(); showToast('Site paused.'); }).catch(x => showToast(x.message));
+  }, true);
+})();
+
+// ----- One search style, one scroll in the admin panel, theme checkboxes, panel edges, no jumping menu -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    'input[type=checkbox],input[type=radio]{color-scheme:light;accent-color:#4f46e5}',
+    'body.dark input[type=checkbox],body.dark input[type=radio]{color-scheme:dark;accent-color:#6366f1}',
+    '#admin-modal#admin-modal .settings-scroll{max-height:none!important;overflow:visible!important}',
+    '.lc-note{margin-bottom:12px!important}',
+    '#reaction-menu{animation:none!important;transition:none!important}',
+    '#lc-original-settings-shortcut{display:none!important}',
+    '#sidebar#sidebar input[type=text]{background:var(--lc-field,#282d45)!important}',
+    'body:not(.dark) #sidebar#sidebar input[type=text]{background:#f5f8fd!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+
+  const align = () => {
+    const head = document.getElementById('chat-header'), panel = document.getElementById('lc-members-panel');
+    const area = document.getElementById('chat-area'), bar = document.getElementById('chat-input-area');
+    if (!head || !panel || !area || !bar || !bar.offsetWidth || !panel.offsetWidth || innerWidth < 769) return;
+    panel.style.setProperty('top', head.offsetHeight + 'px', 'important');
+    const width = area.offsetWidth - bar.offsetWidth;
+    if (width > 150 && width < 420) panel.style.setProperty('width', width + 'px', 'important');
+  };
+  setInterval(align, 500);
+})();
+
+// ----- Owner is in every server, show-password box, tidy banner buttons, clearer settings icons, server drag, typing check -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#admin-server-sidebar-section{display:none!important}',
+    '#cpw-current~button,#cpw-new~button,#cpw-confirm~button{display:none!important}',
+    '.lc-showpw{display:flex;align-items:center;gap:8px;margin:8px 0}.lc-showpw input{width:auto!important;margin:0!important}',
+    '.lc-banner-box{display:flex!important;flex-direction:column;gap:10px}',
+    '.lc-banner-box>button{width:100%!important;margin:0!important;text-align:center!important;justify-content:center}',
+    'svg.lc-tab{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const ICONS = {
+    '\u2659': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',                                   // My Account: head and body
+    '\u2727': '<path d="M18.4 3.6a2 2 0 0 1 2.8 2.8L12 15.6 8.4 12Z"/><path d="M7 14c-2 0-3 1.5-3 3.5 0 1.2-.6 2-1.5 2.5 3.5 1 7.5 0 7.5-3 0-1.7-1.3-3-3-3Z"/>', // Profiles: paint brush
+    '\u2664': '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/>'                                  // Notifications: bell
+  };
+  const decorate = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (walker.nextNode()) { const t = walker.currentNode; if (ICONS[t.nodeValue.trim()[0]] && !t.parentElement.closest('#messages,textarea,script,style')) found.push(t); }
+    found.forEach(t => {
+      const glyph = t.nodeValue.trim()[0], holder = document.createElement('span');
+      holder.innerHTML = '<svg class="lc-tab" viewBox="0 0 24 24">' + ICONS[glyph] + '</svg>';
+      t.nodeValue = t.nodeValue.replace(glyph, '');
+      t.parentNode.insertBefore(holder.firstChild, t);
+    });
+    const first = document.getElementById('cpw-current'), last = document.getElementById('cpw-confirm');
+    if (first && last && !document.getElementById('lc-showpw')) {
+      const label = document.createElement('label'); label.className = 'lc-showpw';
+      label.innerHTML = '<input type="checkbox" id="lc-showpw"> Show passwords';
+      (last.closest('.pw-field') || last).insertAdjacentElement('afterend', label);
+      label.firstChild.onchange = e => ['cpw-current', 'cpw-new', 'cpw-confirm'].forEach(id => { document.getElementById(id).type = e.target.checked ? 'text' : 'password'; });
+    }
+    document.querySelectorAll('input[type=color]').forEach(c => { if (/Banner color/.test(c.parentElement.textContent)) c.parentElement.classList.add('lc-banner-box'); });
+  };
+  let queued = false;
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); } }).observe(document.body, { childList: true, subtree: true });
+  decorate();
+
+  // Servers: sort menu, and dragging switches to your own (custom) order.
+  const list = document.getElementById('groups-list');
+  if (list) {
+    const key = el => el.textContent.replace(/\d+/g, '').trim();
+    const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+    const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const idOf = el => Object.keys(myGroupsData || {}).find(g => key(el).includes((myGroupsData[g].name || '').replace(/\d+/g, '').trim())) || '';
+    const size = el => Object.keys(((serverData || {})[idOf(el)] || {}).members || {}).length;
+    const pick = document.createElement('select');
+    pick.id = 'lc-server-sort';
+    pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
+    pick.value = read('lc-server-sort', 'custom');
+    list.parentNode.insertBefore(pick, list);
+    let held = null;
+    const apply = () => {
+      const items = [...list.children], order = read('lc-server-order', []), mode = pick.value;
+      items.forEach(i => { i.draggable = true; });
+      const rank = i => { const n = order.indexOf(key(i)); return n < 0 ? 9999 : n; };
+      const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => key(a).localeCompare(key(b)), new: (a, b) => idOf(b).localeCompare(idOf(a)), old: (a, b) => idOf(a).localeCompare(idOf(b)), popular: (a, b) => size(b) - size(a) };
+      const sorted = [...items].sort(by[mode]);
+      if (sorted.some((el, n) => el !== items[n])) sorted.forEach(el => list.appendChild(el));
+    };
+    pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
+    new MutationObserver(() => { if (!held) apply(); }).observe(list, { childList: true });
+    list.addEventListener('dragstart', e => { held = [...list.children].find(c => c.contains(e.target)); });
+    list.addEventListener('dragover', e => {
+      const over = [...list.children].find(c => c.contains(e.target));
+      if (!held || !over || over === held) return;
+      e.preventDefault();
+      const r = over.getBoundingClientRect();
+      list.insertBefore(held, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+    });
+    list.addEventListener('drop', e => e.preventDefault());
+    list.addEventListener('dragend', () => { write('lc-server-order', [...list.children].map(key)); pick.value = 'custom'; write('lc-server-sort', 'custom'); held = null; });
+    apply();
+  }
+
+  // Typing for 10 minutes without sending: stop the "typing…" note and ask.
+  let since = 0, lastKey = 0;
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'message-input') return;
+    const t = Date.now();
+    if (!e.target.value) { since = 0; return; }
+    if (!since || t - lastKey > 60000) since = t;
+    lastKey = t;
+  }, true);
+  setInterval(() => {
+    if (!since || Date.now() - since < 600000 || Date.now() - lastKey > 60000) return;
+    since = 0;
+    try { db.ref('typing/' + currentChatData.chatId + '/' + currentUser.uid).remove(); } catch (e) {}
+    alert('Are you still there?');
+  }, 5000);
+})();
+
+// ----- One blue everywhere, friend boxes above the friends list, search in Discover -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#sidebar#sidebar button:is(.action-btn,[class*="filter"],[onclick*="Discover"],[onclick*="FriendRequest"],[onclick*="Filter"]),#chat-input-area .action-btn{background:#4f46e5!important;color:#fff!important}'
+    + '#sidebar#sidebar button[class*="filter"]:not(.active){background:rgba(79,70,229,.25)!important;color:inherit!important}'
+    + ':is(.my-avatar,#lc-account-dock [class*="av"],#friends-list [class*="av"],#messages [class*="av"]):not(img):not(:has(img)){background-color:#4f46e5;background-image:none!important}'
+    + '#lc-server-sort,#lc-discover-search{width:100%;box-sizing:border-box;margin:6px 0}';
+  document.head.appendChild(st);
+
+  const section = title => { const h = [...document.querySelectorAll('#sidebar h4')].find(x => x.textContent.trim().startsWith(title)); return h && h.parentElement; };
+  const add = section('Add Friend'), req = section('Friend Requests'), friends = section('Friends List');
+  if (add && req && friends) { friends.parentNode.insertBefore(add, friends); friends.parentNode.insertBefore(req, friends); }
+
+  const results = document.getElementById('discover-list');
+  if (results) {
+    const box = document.createElement('input');
+    box.id = 'lc-discover-search'; box.type = 'text'; box.placeholder = 'Search servers…';
+    results.parentNode.insertBefore(box, results);
+    const filter = () => [...results.children].forEach(c => { c.style.display = c.textContent.toLowerCase().includes(box.value.trim().toLowerCase()) ? '' : 'none'; });
+    box.oninput = filter;
+    new MutationObserver(filter).observe(results, { childList: true });
+  }
+})();
+
+// ----- Private calls: once a relay is set up on the Pi, calls only go through it -----
+(function () {
+  let relay = [];
+  const load = async () => {
+    if (!window.LCApi || !auth.currentUser) return;
+    try { relay = ((await window.LCApi('/api/ice')).iceServers || []).filter(x => /^turns?:/.test(String([].concat(x.urls)[0]))); } catch (e) {}
+  };
+  setInterval(() => { if (!relay.length) load(); }, 15000);
+  setInterval(load, 30 * 60000);
+  setTimeout(load, 4000);
+  const direct = window.getIceConfig;
+  window.getIceConfig = function (group) {
+    const config = direct(group);
+    if (relay.length) { config.iceServers = relay; config.iceTransportPolicy = 'relay'; }
+    return config;
+  };
+})();
+
+// ----- Classic Settings opens inside Settings, as its last row, in the same colours -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#lc-settings-body .lc-classic-inside{background:transparent!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;color:inherit!important;text-align:left}'
+    + '#lc-settings-body .lc-classic-inside :is(h2,h3,h4,label,p,span,div,b){color:inherit!important}'
+    + '#lc-settings-body .lc-classic-inside .settings-scroll{max-height:none!important;overflow:visible!important}'
+    + '#lc-settings-body .lc-classic-inside :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:rgba(127,127,160,.14)!important;color:inherit!important;border:1px solid rgba(127,127,160,.35)!important}'
+    + '#lc-settings-body .lc-classic-inside select option{color:#111}'
+    + '#lc-settings-body .lc-classic-inside [onclick*="closeAppSettings"]{display:none!important}';
+  document.head.appendChild(st);
+  let card = null, home = null;
+  const putBack = () => { if (card && home) { card.classList.remove('lc-classic-inside'); home.appendChild(card); } card = home = null; };
+  document.addEventListener('click', e => {
+    const tab = e.target.closest('#lc-settings-menu button, #lc-settings-close');
+    if (!tab) return;
+    putBack();
+    if (tab.dataset.lcTab !== 'advanced') return;
+    setTimeout(async () => {
+      const modal = document.getElementById('app-settings-modal'), body = document.getElementById('lc-settings-body');
+      if (!modal || !body || !window.livechatOpenLegacySettings) return;
+      await window.livechatOpenLegacySettings();
+      card = modal.querySelector('.choice-card') || modal.firstElementChild; home = modal;
+      card.classList.add('lc-classic-inside');
+      body.replaceChildren(card);
+      modal.classList.add('hidden');
+      document.getElementById('lc-discord-settings').classList.add('lc-show');
+    }, 0);
+  }, true);
 })();
