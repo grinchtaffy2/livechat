@@ -1,10 +1,16 @@
+// Text on the page, skipping code blocks, so restyling stays quick.
+window.lcTexts = root => document.createTreeWalker(root, 5, { acceptNode: n => n.nodeType === 1 ? (/^(SCRIPT|STYLE|TEMPLATE|TEXTAREA)$/.test(n.nodeName) || n.id === 'messages' && !n.querySelector('.msg-system') ? 2 : 3) : 1 });
 // Page watchers used by the extras below. They are slowed on purpose so they can never freeze a slow computer.
 // Add ?safe to the end of the address to switch the watchers off when looking for a problem.
 window.LcWatch = window.LcWatch || class {
-  constructor(callback) {
-    let waiting = false, records = [], runs = 0, since = Date.now();
+  constructor(callback, instant) {
+    let waiting = false, records = [], runs = 0, since = Date.now(), quick = 0, quickSince = Date.now();
     this.native = new MutationObserver(list => {
       if (/[?&]safe\b/.test(location.search)) return;
+      if (instant) {
+        if (Date.now() - quickSince > 3000) { quickSince = Date.now(); quick = 0; }
+        if (++quick <= 150) { callback(list, this); this.native.takeRecords(); return; }
+      }
       records.push(...list.slice(0, 200));
       if (waiting) return;
       waiting = true;
@@ -412,7 +418,7 @@ window.promptTimedBan = function (uid, username) {
     if (!icon || g.querySelector('svg')) return;
     const c = icon.cloneNode(true); c.removeAttribute('style'); g.textContent = ''; g.appendChild(c);
   });
-  new LcWatch(gears).observe(document.body, { childList: true, subtree: true });
+  new LcWatch(gears, true).observe(document.body, { childList: true, subtree: true });
   gears();
 
   const list = document.getElementById('admin-list');   // Admin Hub: click a name to see who it is
@@ -480,7 +486,7 @@ window.promptTimedBan = function (uid, username) {
     found.forEach(swap);
   };
   scan(document.body);
-  new LcWatch(list => list.forEach(x => x.type === 'characterData' ? swap(x.target) : x.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) scan(n); })))
+  new LcWatch(list => list.forEach(x => x.type === 'characterData' ? swap(x.target) : x.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) scan(n); })), true)
     .observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 
@@ -616,7 +622,7 @@ window.promptTimedBan = function (uid, username) {
     '\u2664': '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/>'                                  // Notifications: bell
   };
   const decorate = () => {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    const walker = lcTexts(document.body), found = [];
     while (walker.nextNode()) { const t = walker.currentNode; if (ICONS[t.nodeValue.trim()[0]] && !t.parentElement.closest('#messages,textarea,script,style')) found.push(t); }
     found.forEach(t => {
       const glyph = t.nodeValue.trim()[0], holder = document.createElement('span');
@@ -634,7 +640,7 @@ window.promptTimedBan = function (uid, username) {
     document.querySelectorAll('input[type=color]').forEach(c => { if (/Banner color/.test(c.parentElement.textContent)) c.parentElement.classList.add('lc-banner-box'); });
   };
   let queued = false;
-  new LcWatch(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); } }).observe(document.body, { childList: true, subtree: true });
+  new LcWatch(() => decorate(), true).observe(document.body, { childList: true, subtree: true });
   decorate();
 
   // Servers: sort menu, and dragging switches to your own (custom) order.
@@ -653,6 +659,7 @@ window.promptTimedBan = function (uid, username) {
     let held = null;
     const apply = () => {
       const items = [...list.children], order = read('lc-server-order', []), mode = pick.value;
+      if (held) return;
       items.forEach(i => { i.draggable = true; });
       const rank = i => { const n = order.indexOf(key(i)); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => key(a).localeCompare(key(b)), new: (a, b) => idOf(b).localeCompare(idOf(a)), old: (a, b) => idOf(a).localeCompare(idOf(b)), popular: (a, b) => size(b) - size(a) };
@@ -661,7 +668,10 @@ window.promptTimedBan = function (uid, username) {
     };
     pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
     new LcWatch(() => { if (!held) apply(); }).observe(list, { childList: true });
-    list.addEventListener('dragstart', e => { held = [...list.children].find(c => c.contains(e.target)); });
+    list.addEventListener('dragstart', e => {
+      held = [...list.children].find(c => c.contains(e.target));
+      write('lc-server-order', [...list.children].map(key)); pick.value = 'custom'; write('lc-server-sort', 'custom');   // dragging always means your own order
+    });
     list.addEventListener('dragover', e => {
       const over = [...list.children].find(c => c.contains(e.target));
       if (!held || !over || over === held) return;
@@ -733,33 +743,43 @@ window.promptTimedBan = function (uid, username) {
   };
 })();
 
-// ----- Classic Settings opens inside Settings, as its last row, in the same colours -----
+// ----- Classic Settings opens inside Settings, as its last row, looking like the other tabs -----
 (function () {
   const st = document.createElement('style');
-  st.textContent = '#lc-settings-body .lc-classic-inside{background:transparent!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;color:inherit!important;text-align:left}'
+  st.textContent = ':root{--lcx-box:#f2f3f5}:root:has(body.dark){--lcx-box:#232428}'
+    + 'body.lc-moving #app-settings-modal{visibility:hidden!important}body.lc-moving #lc-discord-settings{display:flex!important;visibility:visible!important;opacity:1!important}'
+    + '#lc-settings-body .lc-classic-inside{background:transparent!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;color:inherit!important;text-align:left}'
     + '#lc-settings-body .lc-classic-inside :is(h2,h3,h4,label,p,span,div,b){color:inherit!important}'
-    + '#lc-settings-body .lc-classic-inside .settings-scroll{max-height:none!important;overflow:visible!important}'
+    + '#lc-settings-body .lc-classic-inside .settings-scroll{max-height:none!important;overflow:visible!important;background:var(--lcx-box)!important;border-radius:8px!important;padding:16px!important;margin:0 0 16px!important}'
+    + '#lc-settings-body .lc-classic-inside .set-section{background:var(--lcx-box)!important;border:0!important;border-radius:8px!important;padding:16px!important;margin:0 0 16px!important}'
     + '#lc-settings-body .lc-classic-inside :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:rgba(127,127,160,.14)!important;color:inherit!important;border:1px solid rgba(127,127,160,.35)!important}'
     + '#lc-settings-body .lc-classic-inside select option{color:#111}'
     + '#lc-settings-body .lc-classic-inside [onclick*="closeAppSettings"]{display:none!important}';
   document.head.appendChild(st);
   let card = null, home = null;
   const putBack = () => { if (card && home) { card.classList.remove('lc-classic-inside'); home.appendChild(card); } card = home = null; };
-  document.addEventListener('click', e => {
+  window.addEventListener('click', e => {
     const tab = e.target.closest('#lc-settings-menu button, #lc-settings-close');
     if (!tab) return;
     putBack();
     if (tab.dataset.lcTab !== 'advanced') return;
-    setTimeout(async () => {
-      const modal = document.getElementById('app-settings-modal'), body = document.getElementById('lc-settings-body');
-      if (!modal || !body || !window.livechatOpenLegacySettings) return;
-      await window.livechatOpenLegacySettings();
+    const modal = document.getElementById('app-settings-modal'), body = document.getElementById('lc-settings-body'), settings = document.getElementById('lc-discord-settings');
+    if (!modal || !body || !window.livechatOpenLegacySettings) return;
+    e.stopImmediatePropagation(); e.preventDefault();   // the old handler would flash the old pop-up
+    document.body.classList.add('lc-moving');
+    document.querySelectorAll('#lc-settings-menu button').forEach(b => b.classList.toggle('lc-selected', b === tab));
+    body.replaceChildren();
+    const show = () => {
       card = modal.querySelector('.choice-card') || modal.firstElementChild; home = modal;
-      card.classList.add('lc-classic-inside');
-      body.replaceChildren(card);
-      modal.classList.add('hidden');
-      document.getElementById('lc-discord-settings').classList.add('lc-show');
-    }, 0);
+      if (!card) return;
+      card.classList.add('lc-classic-inside'); body.replaceChildren(card);
+      modal.classList.add('hidden'); settings.classList.add('lc-show');
+      const main = document.getElementById('lc-settings-main'); if (main) main.scrollTop = 0;
+      setTimeout(() => document.body.classList.remove('lc-moving'), 100);
+    };
+    const opened = window.livechatOpenLegacySettings();
+    settings.classList.add('lc-show');
+    if (opened && opened.then) opened.then(show, show); else show();
   }, true);
 })();
 
@@ -778,7 +798,7 @@ window.promptTimedBan = function (uid, username) {
     '#groups-list .lc-drop-slot{background:rgba(127,127,160,.25)!important;border:1px dashed rgba(127,127,160,.6)!important;border-radius:10px;box-shadow:none!important}',
     '#groups-list .lc-drop-slot>*{visibility:hidden}',
     '#server-call-bar{background:linear-gradient(135deg,#4f46e5,#4338ca)!important}#server-call-bar .scb-join{color:#4338ca!important}',
-    '#lc-settings-body :is(.gc-primary,button.gc-primary),#lc-settings-body .lc-classic-inside button:not([class*="danger"]){background:#4f46e5!important;color:#fff!important;border:0!important}',
+    '#lc-settings-body :is(.gc-primary,button.gc-primary){background:#4f46e5!important;color:#fff!important;border:0!important}',
     'svg.lc-sym{width:18px;height:18px;vertical-align:-4px;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
   ].join('\n');
   document.head.appendChild(st);
@@ -829,10 +849,10 @@ window.promptTimedBan = function (uid, username) {
   P['\uD83D\uDD14'] = P['\u2664']; P['\uD83D\uDC64'] = P['\u2659']; P['\uD83D\uDCAC'] = '<path d="M4 5h16v11H9l-5 4Z"/>';
   P['\uD83D\uDD12'] = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
   P['\uD83C\uDFA8'] = P['\u2727']; P['\uD83D\uDD0A'] = '<path d="M4 9v6h4l5 4V5L8 9ZM17 9a4 4 0 0 1 0 6"/>';
-  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],.msg-system,#chat-header,.lc-classic-inside', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
+  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],.msg-system,#chat-header,.lc-classic-inside,#lc-discord-settings,#app-settings-modal,#lc-grade-side', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
   const find = new RegExp('(' + Object.keys(P).join('|') + ')\uFE0F?');
   const swap = () => {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    const walker = lcTexts(document.body), found = [];
     while (walker.nextNode()) { const t = walker.currentNode, el = t.parentElement; if (find.test(t.nodeValue) && el && el.closest(WHERE) && !el.closest(SKIP)) found.push(t); }
     found.forEach(node => {
       let t = node, m;
@@ -852,7 +872,7 @@ window.promptTimedBan = function (uid, username) {
   };
   let queued = false;
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; swap(); }); } };
-  new LcWatch(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  new LcWatch(() => swap(), true).observe(document.body, { childList: true, subtree: true, characterData: true });
   later();
 
   // Settings: every tab starts at the top; Calendar & Tasks and AI Assistant live in the menu now.
@@ -866,7 +886,7 @@ window.promptTimedBan = function (uid, username) {
        ['AI Assistant', () => [...document.querySelectorAll('.header-actions button')].find(b => /AI/.test(b.textContent))]].reverse().forEach(([name, original]) => {
         if (!original()) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'lc-moved ' + (last ? last.className.replace('lc-selected', '') : ''); b.textContent = name;
-        b.onclick = () => { const o = original(); document.getElementById('lc-settings-close').click(); if (o) o.click(); };
+        b.onclick = () => { const o = original(); if (name !== 'AI Assistant') document.getElementById('lc-settings-close').click(); if (o) o.click(); };
         b.insertAdjacentHTML('afterbegin', '<svg class="lc-tab" viewBox="0 0 24 24">' + (name === 'AI Assistant' ? '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>' : '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>') + '</svg> ');
         if (last) last.insertAdjacentElement('afterend', b); else menu.append(b);
       });
@@ -959,11 +979,6 @@ window.promptTimedBan = function (uid, username) {
     setTimeout(() => document.body.classList.remove('lc-moving'), 900);
   }, true);
 
-  // Opened the AI Assistant from Settings? Closing it brings you back to Settings.
-  const ai = document.getElementById('ai-workspace');
-  let fromSettings = false;
-  document.addEventListener('click', e => { const b = e.target.closest('#lc-settings-menu .lc-moved'); if (b && /AI Assistant/.test(b.textContent)) fromSettings = true; }, true);
-  if (ai) new LcWatch(() => { if (fromSettings && ai.classList.contains('hidden')) { fromSettings = false; document.getElementById('lc-dock-settings').click(); } }).observe(ai, { attributes: true, attributeFilter: ['class'] });
 })();
 
 // ----- Server tag, header buttons -----
@@ -976,14 +991,6 @@ window.promptTimedBan = function (uid, username) {
     '#chat-header.lc-settling :is(#lc-server-header-tag,#lc-server-quick-invite){visibility:hidden!important}'
   ].join('\n');
   document.head.appendChild(st);
-  const head = document.getElementById('chat-header');
-  if (!head) return;
-  let last = '', timer = 0;
-  document.addEventListener('click', e => {   // switching chats: show the invite and tag buttons together
-    if (!e.target.closest('#groups-list,#friends-list')) return;
-    head.classList.add('lc-settling'); clearTimeout(timer);
-    timer = setTimeout(() => head.classList.remove('lc-settling'), 700);
-  }, true);
 })();
 
 // ----- Conversation tools and the windows it opens -----
@@ -1005,7 +1012,7 @@ window.promptTimedBan = function (uid, username) {
     if (/[?&]safe\b/.test(location.search)) return;
     const dark = document.body.classList.contains('dark') || /theme-(rose|slate)/.test(document.body.className);
     document.querySelectorAll('button').forEach(b => {
-      if (!dark || !b.offsetWidth || b.closest('#messages')) return;
+      if (!dark || !b.offsetWidth || b.closest('#messages,#lc-discord-settings,#app-settings-modal')) return;
       const c = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number);
       if (c.length >= 3 && c[0] > 215 && c[1] > 215 && c[2] > 215 && (c[3] === undefined || c[3] > 0.6)) {
         b.style.setProperty('background', 'rgba(127,127,170,.25)', 'important'); b.style.setProperty('color', '#e7e9f0', 'important');
@@ -1019,4 +1026,42 @@ window.promptTimedBan = function (uid, username) {
     });
   };
   document.addEventListener('click', () => { setTimeout(fix, 150); setTimeout(fix, 600); }, true);
+})();
+
+// ----- Hover colours, steady icons, readable setting rows, search boxes, grades panel, in-site question -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#chat-input-area button.icon-btn:hover{background:rgba(127,127,170,.28)!important;filter:none!important}',
+    '#ai-workspace{z-index:2147483100!important}',
+    '#lc-dock-settings,#lc-dock-settings *,#lc-settings-menu button,#lc-settings-menu button *,.server-gear,.server-gear *{transition:none!important;animation:none!important;transform:none!important}',
+    '#lc-discord-settings :is(.so-title,.so-sub),#lc-discord-settings .so-info>*,#lc-discord-settings .lc-plus-setting :is(strong,small),#lc-discord-settings .lc-plus-setting span>*{display:block!important}',
+    '#lc-discord-settings .so-sub{margin-top:4px}',
+    '#sidebar#sidebar #lc-server-sort:focus{outline:0!important;border-color:#6366f1!important;box-shadow:0 0 0 3px rgba(99,102,241,.35)!important}',
+    '#sidebar#sidebar #sidebar-search{padding-left:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238b93b0%27 stroke-width=%272%27 stroke-linecap=%27round%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27m20 20-4-4%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:11px 50%!important;background-size:15px!important}',
+    '#lc-ask{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}',
+    '#lc-ask>div{background:var(--lcx-menu);color:var(--lcx-text);border:1px solid var(--lcx-line);border-radius:14px;padding:20px;width:min(320px,90vw)}',
+    '#lc-ask p{margin:0 0 16px;font-weight:700}#lc-ask span{display:flex;justify-content:flex-end;gap:8px}',
+    '#lc-ask button{border:0;border-radius:8px;padding:9px 16px;font-weight:700;background:var(--lcx-card);color:var(--lcx-text)}#lc-ask button.lc-yes{background:#dc2626;color:#fff}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  window.lcAsk = (question, yesLabel, yes) => {
+    document.getElementById('lc-ask')?.remove();
+    const back = document.createElement('div'); back.id = 'lc-ask';
+    back.innerHTML = '<div><p></p><span><button type="button">Cancel</button><button type="button" class="lc-yes"></button></span></div>';
+    back.querySelector('p').textContent = question;
+    const [no, ok] = back.querySelectorAll('button'); ok.textContent = yesLabel;
+    no.onclick = () => back.remove(); ok.onclick = () => { back.remove(); yes(); };
+    back.onclick = e => { if (e.target === back) back.remove(); };
+    document.body.appendChild(back);
+  };
+
+  const app = document.getElementById('app-screen');
+  const align = () => {
+    const head = document.getElementById('chat-header'), side = document.getElementById('lc-grade-side');
+    if (head && side && side.offsetWidth && innerWidth >= 769) side.style.setProperty('top', head.offsetHeight + 'px', 'important');
+  };
+  if (app) new LcWatch(align, true).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', align);
 })();

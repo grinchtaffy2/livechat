@@ -5811,7 +5811,7 @@ oninput="onCustomStatusInput(event)" onkeydown="onEmojiFieldKeydown(event)">
 
 <div class="section search-section">
 
-<input type="text" id="sidebar-search" placeholder="🔍 Search friends & servers…" oninput="applySidebarSearch()">
+<input type="text" id="sidebar-search" placeholder="Search friends & servers…" oninput="applySidebarSearch()">
 
 </div>
 
@@ -40763,7 +40763,7 @@ const {tag,name,uid}=target,known=(appPrefs.tagDecisions||{})[gid];
 
 if(!manual&&(!pref('tagPromptsEnabled',true)||known===tag||(appPrefs.tagSilencedServers||{})[gid]||(localChoice(uid).groupId===gid&&localChoice(uid).tag===tag)))return;
 
-if(localChoice(uid).groupId===gid&&localChoice(uid).tag===tag){if(manual&&confirm('Remove tag ['+tag+']?'))setMyTag('');return;}
+if(localChoice(uid).groupId===gid&&localChoice(uid).tag===tag){if(manual)window.lcAsk?.('Remove tag ['+tag+']?','Remove tag',()=>setMyTag(''));return;}
 
 const modal=$('lc-adopt-modal');if(!modal)return;
 
