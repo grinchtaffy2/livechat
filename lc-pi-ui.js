@@ -1195,3 +1195,10 @@ window.promptTimedBan = function (uid, username) {
   }).join('');
   document.head.appendChild(st);
 })();
+
+// ----- Owner tags use the same gold as the owner crown -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#app-screen#app-screen#app-screen .role-badge.owner,#app-screen#app-screen#app-screen #lc-owner-row #admin-servers-btn{background:#d5a12b!important;background-image:none!important;color:#fff!important}';
+  document.head.appendChild(st);
+})();
