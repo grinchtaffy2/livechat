@@ -4659,7 +4659,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <div id="admin-yt-quota-body"><p style="font-size:13px;color:#7f8c8d;">Loading…</p></div>
 
-<div class="set-section" style="margin-top:14px;">💾 Database storage <span style="font-weight:normal;text-transform:none;color:#7f8c8d;">— estimated usage of the free 1&nbsp;GB</span></div>
+<div class="set-section" style="margin-top:14px;">💾 Database storage <span style="font-weight:normal;text-transform:none;color:#7f8c8d;">— space used on your Raspberry Pi</span></div>
 
 <div id="admin-storage-body"><p style="font-size:13px;color:#7f8c8d;">Reading usage…</p></div>
 
@@ -6911,7 +6911,7 @@ const messages = {
 
 'invalid-email': 'Firebase rejected the account email format. Check your Firebase Authentication configuration.',
 
-'too-many-requests': 'Too many attempts. Retry after Firebase allows requests again.',
+'too-many-requests': 'Too many attempts. Try again in a little while.',
 
 'network-request-failed': 'Cannot reach Firebase. Check internet, browser shields and tracking protection.',
 
@@ -6941,7 +6941,7 @@ const error = document.getElementById('auth-error');
 
 if (!firebaseReady || !auth) {
 
-if (error) error.textContent = 'Firebase did not load. Check your connection or browser shields.';
+if (error) error.textContent = 'The app did not load. Check your connection or browser shields.';
 
 return;
 
@@ -8481,7 +8481,7 @@ if (!currentUser || currentUser.uid !== viewUid) return;
 
 console.error('friendRequests load failed', err);
 
-if (list) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:4px 0;">Could not load requests (Firebase permissions).</div>';
+if (list) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:4px 0;">Could not load requests (permission problem).</div>';
 
 });
 
@@ -8615,7 +8615,7 @@ if (!currentUser || currentUser.uid !== viewUid) return;
 
 console.error('friends load failed', err);
 
-showFriendsLoadError('Could not load friends (Firebase permissions).');
+showFriendsLoadError('Could not load friends (permission problem).');
 
 });
 
@@ -10965,7 +10965,7 @@ renderGroupsList();
 
 console.warn('Impersonated joined-server recovery unavailable:', e);
 
-if (list && !Object.keys(myGroupsData || {}).length) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:8px 0;">Could not load this user’s servers with the current Firebase permissions.</div>';
+if (list && !Object.keys(myGroupsData || {}).length) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:8px 0;">Could not load this user’s servers.</div>';
 
 }
 
@@ -11011,7 +11011,7 @@ if (impersonating) recoverImpersonatedGroupsIfNeeded(viewUid);
 
 else {
 
-if (list) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:8px 0;">Could not load servers (Firebase permissions).</div>';
+if (list) list.innerHTML = '<div style="font-size:11px;color:#fca5a5;padding:8px 0;">Could not load servers (permission problem).</div>';
 
 recoverAdminGroupsIfNeeded();
 
@@ -11431,7 +11431,8 @@ list.innerHTML = '';
 
 const filter = (((document.getElementById('sidebar-search') || {}).value) || '').trim().toLowerCase();
 
-const orderedGroups=Object.keys(myGroupsData).sort((a,b)=>Number(lcIsPinnedConversation(b))-Number(lcIsPinnedConversation(a)));
+let orderedGroups=Object.keys(myGroupsData).sort((a,b)=>Number(lcIsPinnedConversation(b))-Number(lcIsPinnedConversation(a)));
+if (window.lcOrderServers) orderedGroups = window.lcOrderServers(orderedGroups);
 
 for (const groupId of orderedGroups) {
 
@@ -11446,6 +11447,7 @@ const role = getMyRole(groupId);
 const item = document.createElement('div');
 
 item.className = 'list-item';
+item.dataset.gid = groupId;
 
 item.dataset.lcGroup = groupId;
 
@@ -11485,7 +11487,7 @@ const gear = document.createElement('button');
 
 gear.className = 'server-gear';
 
-gear.innerText = '⚙️';
+gear.innerHTML = window.LC_GEAR || '⚙️';
 
 gear.title = 'Server settings';
 
@@ -11549,19 +11551,19 @@ html += `<button onclick="openServerSettings('${groupId}')">⚙️ Server settin
 
 }
 
-if (role === 'owner') {
+if (role === 'owner' || isOwnerAccount()) {
 
-html += `<button onclick="openRenameServer('${groupId}')">✏️ Rename server</button>`;
+html += `<button onclick="openRenameServer('${groupId}')">Rename server</button>`;
 
 html += `<div class="ctx-sep"></div>`;
 
-html += `<button class="danger" onclick="deleteServer('${groupId}')">🗑️ Delete server</button>`;
+html += `<button class="danger" onclick="deleteServer('${groupId}')">Delete server</button>`;
 
 } else {
 
 html += `<div class="ctx-sep"></div>`;
 
-html += `<button class="danger" onclick="leaveServer('${groupId}')">🚪 Leave server</button>`;
+html += `<button class="danger" onclick="leaveServer('${groupId}')">Leave server</button>`;
 
 }
 
@@ -12507,7 +12509,7 @@ async function deleteServer(groupId) {
 
 hideServerContextMenu();
 
-if (getMyRole(groupId) !== 'owner') { alert('Only the owner can delete the server.'); return; }
+if (getMyRole(groupId) !== 'owner' && !isOwnerAccount()) { alert('Only the owner can delete the server.'); return; }
 
 const sd = serverData[groupId] || {};
 
@@ -20582,6 +20584,8 @@ function isOnline(uid) { return !!presOf(uid).online; }
 
 function visibleStatus(uid) {
 
+// Your own dot follows the status you picked, straight away.
+if (currentUser && uid === currentUser.uid && typeof myStatus !== 'undefined' && ['dnd','sleep','idle','offline'].includes(myStatus)) return myStatus;
 const p = presOf(uid);
 
 const manual = p.status || 'auto';
@@ -29943,7 +29947,7 @@ syncAdminServerModeBar();
 
 console.warn('Admin server directory failed:', err);
 
-if (list) list.innerHTML = '<p style="font-size:11px;color:#fca5a5;">Could not load Admin Servers. Check Firebase rules.</p>';
+if (list) list.innerHTML = '<p style="font-size:11px;color:#fca5a5;">Could not load Admin Servers. Check the server on your Pi.</p>';
 
 });
 
@@ -30371,7 +30375,7 @@ if (adminServerSelected !== gid) return;
 
 const b = document.getElementById('admin-server-messages');
 
-if (b) b.innerHTML = '<p style="font-size:12px;color:#e74c3c;">Could not read this server chat. Firebase rules must allow Admin Hub accounts to read chats for servers they are not members of.</p>';
+if (b) b.innerHTML = '<p style="font-size:12px;color:#e74c3c;">Could not read this server chat. Check the server on your Pi.</p>';
 
 const l = document.getElementById('admin-server-live');
 
@@ -30437,7 +30441,7 @@ if (box) box.innerHTML = '<p style="font-size:12px;color:#94a0b8;">No servers ha
 
 adminAllServers = {};
 
-if (list) list.innerHTML = '<p style="font-size:12px;color:#e74c3c;padding:8px;">Could not load all servers. Firebase rules must allow Admin Hub accounts to read the groups branch.</p>';
+if (list) list.innerHTML = '<p style="font-size:12px;color:#e74c3c;padding:8px;">Could not load all servers. Check the server on your Pi.</p>';
 
 if (count) count.innerText = 'Unavailable';
 
@@ -30861,7 +30865,7 @@ slot.innerHTML='<div class="set-section" style="margin:0 0 6px;">🧮 Capacity e
 
 `<div class="admin-server-note"><b>📞 Fully-relayed 1:1 calls</b><br>${hours===null?'TURN usage unavailable':('≈ '+hours.toFixed(1)+' hours left')}<br><span style="font-size:10px;">at current ${DATA_SAVER?'data-saver':'normal'} bitrate; direct calls use 0 relay quota</span></div>`+
 
-`<div class="admin-server-note"><b>🖼️ GIF searches</b><br>${gifUsed==null?'usage unavailable':gifUsed.toLocaleString()+' used this month'}<br><span style="font-size:10px;">remaining API quota cannot be known from Firebase because the provider plan limit is not exposed here</span></div>`+
+`<div class="admin-server-note"><b>🖼️ GIF searches</b><br>${gifUsed==null?'usage unavailable':gifUsed.toLocaleString()+' used this month'}<br><span style="font-size:10px;">remaining API quota cannot be known here because the provider plan limit is not exposed here</span></div>`+
 
 '</div>';
 

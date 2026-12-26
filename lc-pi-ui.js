@@ -14,7 +14,7 @@ window.LcWatch = window.LcWatch || class {
         if (Date.now() - quickSince > 3000) { quickSince = Date.now(); quick = 0; }
         // Run at once the first time, then at most about 3 times a second, and wait while a colour is being picked.
         const picking = document.activeElement && document.activeElement.type === 'color';
-        if (++quick <= 150 && !picking && !waiting && Date.now() - ranAt > 350) { ranAt = Date.now(); callback(list, this); this.native.takeRecords(); return; }
+        if (++quick <= 600 && !picking) { ranAt = Date.now(); callback(list, this); this.native.takeRecords(); return; }
       }
       records.push(...list.slice(0, 200));
       if (waiting) return;
@@ -438,7 +438,7 @@ window.promptTimedBan = function (uid, username) {
     const tag = row.querySelector('[data-site-role-uid]'); if (!tag) return;
     const uid = tag.dataset.siteRoleUid;
     let info; try { info = await window.LCApi('/api/admin/user', { uid }); } catch (x) { return window.showToast(x.message); }
-    const old = document.getElementById('lc-user-card'); if (old) old.remove();
+    const old = document.getElementById('lc-user-card'); if (old) old.click();
     const card = document.createElement('div'); card.id = 'lc-user-card';
     const box = card.appendChild(document.createElement('div'));
     const line = (t, strong) => { const p = box.appendChild(document.createElement(strong ? 'h3' : 'p')); p.textContent = t; p.style.margin = '4px 0'; };
@@ -447,11 +447,15 @@ window.promptTimedBan = function (uid, username) {
     if (info.sameDevice.length) line('⚠ Same device as: ' + info.sameDevice.join(', '));
     const button = (t, fn) => { const b = box.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = t; b.onclick = () => { card.remove(); fn(); }; };
     button('View profile', () => { window.closeAdminHub(); window.openPublicProfile(uid, info.username); });
-    button('Ban or mute', () => window.promptTimedBan(uid, info.username));
-    button('Remove bans and mutes', () => window.LCApi('/api/admin/unpunish', { uid }).then(() => window.showToast('Bans and mutes removed.')).catch(x => window.showToast(x.message)));
-    button('More tools', () => row.classList.add('lc-more'));
-    button('Close', () => {});
-    card.onclick = ev => { if (ev.target === card) card.remove(); };
+    // every tool for this person is right here; they go back to the list when the card closes
+    const tools = [...row.children].filter(c => !c.matches('.admin-av,.admin-info'));
+    const extra = box.appendChild(document.createElement('div')); extra.className = 'lc-tools'; extra.append(...tools);
+    extra.querySelectorAll('button').forEach(b => { if (/Delete/.test(b.textContent)) b.classList.add('lc-danger'); });
+    const close = () => { row.append(...tools); card.remove(); };
+    button('Close', () => {}); box.lastChild.onclick = close;
+    box.querySelectorAll('button').forEach(b => { if (b.textContent === 'View profile') b.onclick = () => { close(); window.closeAdminHub(); window.openPublicProfile(uid, info.username); }; });
+    card.onclick = ev => { if (ev.target === card) close(); };
+    extra.addEventListener('click', ev => { if (ev.target.closest('button')) setTimeout(close, 0); });
     document.body.appendChild(card);
   });
 })();
@@ -667,18 +671,18 @@ window.promptTimedBan = function (uid, username) {
     pick.value = read('lc-server-sort', 'custom');
     list.parentNode.insertBefore(pick, list);
     let drag = null;
-    const rows = () => [...list.children].filter(c => c.querySelector('.lc-sidebar-name') && !c.classList.contains('lc-copy'));
-    const apply = () => {
-      if (drag && drag.moving) return;
-      const items = rows(), order = read('lc-server-order', []);
-      const rank = i => { const n = order.indexOf(key(i)); return n < 0 ? 9999 : n; };
-      const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => key(a).localeCompare(key(b)), new: (a, b) => idOf(b).localeCompare(idOf(a)), old: (a, b) => idOf(a).localeCompare(idOf(b)), popular: (a, b) => size(b) - size(a) };
-      const sorted = [...items].sort(by[pick.value]);
-      if (sorted.some((el, n) => el !== items[n])) sorted.forEach(el => list.appendChild(el));
-      items.forEach(i => { if (i.draggable) i.draggable = false; });
+    const rows = () => [...list.children].filter(c => c.dataset.gid && !c.classList.contains('lc-copy'));
+    // The list asks for its order while it is being drawn, so nothing jumps around afterwards.
+    window.lcOrderServers = ids => {
+      const order = read('lc-server-order', []), mode = pick.value;
+      const name = g => ((serverData[g] && serverData[g].name) || (myGroupsData[g] || {}).name || '');
+      const size = g => Object.keys((serverData[g] || {}).members || {}).length;
+      const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
+      const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
+      return [...ids].sort(by[mode]);
     };
+    const apply = () => { if (!(drag && drag.moving)) renderGroupsList(); };
     pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
-    new LcWatch(apply, true).observe(list, { childList: true });
     list.addEventListener('dragstart', e => e.preventDefault(), true);
     list.addEventListener('pointerdown', e => {
       const row = rows().find(c => c.contains(e.target));
@@ -714,14 +718,14 @@ window.promptTimedBan = function (uid, username) {
       const d = drag; drag = null;
       if (!d.moving) return;
       d.holder.remove(); d.row.classList.remove('lc-drop-slot');
-      write('lc-server-order', rows().map(key));
+      write('lc-server-order', rows().map(r => r.dataset.gid));
       const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', stop, true); setTimeout(() => window.removeEventListener('click', stop, true), 0);
       apply();
     };
     document.addEventListener('pointerup', drop);
     document.addEventListener('pointercancel', drop);
-    apply();
+    if (Object.keys(myGroupsData || {}).length) apply();
   }
 
   // Typing for 10 minutes without sending: stop the "typing…" note and ask.
@@ -896,6 +900,16 @@ window.promptTimedBan = function (uid, username) {
   P['\uD83D\uDD14'] = P['\u2664']; P['\uD83D\uDC64'] = P['\u2659']; P['\uD83D\uDCAC'] = '<path d="M4 5h16v11H9l-5 4Z"/>';
   P['\uD83D\uDD12'] = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
   P['\uD83C\uDFA8'] = P['\u2727']; P['\uD83D\uDD0A'] = '<path d="M4 9v6h4l5 4V5L8 9ZM17 9a4 4 0 0 1 0 6"/>';
+  P['\uD83C\uDFAD'] = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+  P['\uD83D\uDEAB'] = '<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>';
+  P['\u23F1'] = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>';
+  P['\u2705'] = '<path d="m4 12 5 5L20 6"/>';
+  P['\uD83D\uDCE3'] = P['\uD83D\uDCE2'] = '<path d="M3 10v4h4l9 5V5L7 10ZM19 9a4 4 0 0 1 0 6"/>';
+  P['\uD83D\uDCF8'] = P['\uD83D\uDCF7'];
+  P['\uD83D\uDD07'] = '<path d="M4 9v6h4l5 4V5L8 9ZM17 9l5 6M22 9l-5 6"/>';
+  P['\uD83D\uDDBC'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-4 4 3 3-3 6 5"/>';
+  P['\uD83D\uDEAA'] = '<path d="M10 4H5v16h5M14 8l5 4-5 4M19 12H9"/>';
+  P['\uD83D\uDCBE'] = '<path d="M5 4h11l3 3v13H5ZM8 4v5h7M8 20v-6h8v6"/>';
   const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],.msg-system,#chat-header,.lc-classic-inside,#lc-discord-settings,#app-settings-modal,#lc-grade-side', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
   const find = new RegExp('(' + Object.keys(P).join('|') + ')\uFE0F?');
   const swap = () => {
@@ -1224,5 +1238,43 @@ window.promptTimedBan = function (uid, username) {
     c + ':is(.so-sub,small) *{color:#949ba4!important;font-size:12px!important}',
     'body:not(.dark) ' + c + ':is(.so-sub,small,#lc-widget-picker p),body:not(.dark) ' + c + ':is(.so-sub,small) *{color:#6b7280!important}'
   ].join('\n');
+  document.head.appendChild(st);
+})();
+
+// ----- User card, gold owner tag, headings, moon and minus on status dots, light themes, X buttons -----
+window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.replace('<svg', '<svg class="lc-gear"') || '';
+(function () {
+  const st = document.createElement('style');
+  const light = 'body:not(.dark):not(.theme-rose):not(.theme-slate)';
+  const moon = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z'/%3E%3C/svg%3E\")";
+  st.textContent = [
+    '#lc-user-card>div{width:min(420px,94vw)!important;background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line);padding:22px!important}',
+    '#lc-user-card button{border:0!important;border-radius:8px!important;padding:9px 12px!important;font-weight:700}',
+    '#lc-user-card .lc-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#lc-user-card .lc-tools>*{display:flex;flex-wrap:wrap;gap:6px}#lc-user-card .lc-tools button{width:auto!important;margin:0!important}',
+    '#app-screen#app-screen#app-screen .role-badge.owner{border:0!important;box-shadow:none!important;text-shadow:none!important;outline:0!important}',
+    '#lc-settings-body#lc-settings-body .lc-classic-inside .set-section{font-size:18px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;background:transparent!important;color:var(--lcx-text)!important;padding:6px 0!important}',
+    '.lc-presence-dot.lc-sleep::after,.lc-presence-dot.lc-dnd::after{content:"";position:absolute;inset:0;margin:auto}',
+    '.lc-presence-dot.lc-sleep::after{width:8px;height:8px;background:' + moon + ' center/contain no-repeat}',
+    '.lc-presence-dot.lc-dnd::after{width:6px;height:2px;border-radius:2px;background:#fff}',
+    light + ' #lc-settings-body{--lcx-box:#f2f3f5}',
+    light + ' #lc-settings-body .lc-classic-inside .settings-scroll{background:#f2f3f5!important}',
+    light + ' dialog,' + light + ' dialog[open]{background:#e9edf5!important}',
+    '.server-ctx-menu{background:var(--lcx-menu)!important}.server-ctx-menu button{background:transparent!important}',
+    'button.lc-x{position:absolute!important;top:10px;right:10px;width:30px!important;height:30px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:0!important;font-size:18px!important;line-height:1!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+  document.addEventListener('click', () => setTimeout(() => document.querySelectorAll('dialog[open] button').forEach(b => {
+    if (b.textContent.trim() !== 'Close') return;
+    b.textContent = '\u00d7'; b.classList.add('lc-x'); b.setAttribute('aria-label', 'Close');
+    const d = b.closest('dialog'); if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
+  }), 120), true);
+})();
+
+// ----- User card buttons: two neat columns -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#lc-user-card .lc-tools{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#lc-user-card .lc-tools div{display:contents!important}'
+    + '#lc-user-card .lc-tools button{width:100%!important;background:var(--lcx-card)!important;background-image:none!important;color:var(--lcx-text)!important;box-shadow:none!important;text-align:center}'
+    + '#lc-user-card .lc-tools button[class*="danger"],#lc-user-card .lc-tools button[class*="del"]{background:#b3261e!important;color:#fff!important;grid-column:1/-1}';
   document.head.appendChild(st);
 })();
