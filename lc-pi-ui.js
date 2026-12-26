@@ -1202,3 +1202,17 @@ window.promptTimedBan = function (uid, username) {
   st.textContent = '#app-screen#app-screen#app-screen .role-badge.owner,#app-screen#app-screen#app-screen #lc-owner-row #admin-servers-btn{background:#d5a12b!important;background-image:none!important;color:#fff!important}';
   document.head.appendChild(st);
 })();
+
+// ----- Classic Settings text: same sizes as the other tabs, small print in light gray -----
+(function () {
+  const c = '#lc-settings-body#lc-settings-body .lc-classic-inside ';
+  const st = document.createElement('style');
+  st.textContent = [
+    c + ':is(.so-title,label){font-size:14px!important;font-weight:700!important;letter-spacing:0!important}',
+    c + '#lc-widget-picker h3{font-size:18px!important;font-weight:700!important}',
+    c + ':is(.so-sub,small,#lc-widget-picker p){font-size:12px!important;font-weight:400!important;line-height:1.5;color:#949ba4!important;opacity:1!important}',
+    c + ':is(.so-sub,small) *{color:#949ba4!important;font-size:12px!important}',
+    'body:not(.dark) ' + c + ':is(.so-sub,small,#lc-widget-picker p),body:not(.dark) ' + c + ':is(.so-sub,small) *{color:#6b7280!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
