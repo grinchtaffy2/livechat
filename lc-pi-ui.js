@@ -410,7 +410,7 @@ window.promptTimedBan = function (uid, username) {
       if (Math.abs(left - r.left) > 1) menu.style.left = (parseFloat(menu.style.left || 0) + (left - r.left) / zoom) + 'px';
       if (Math.abs(top - r.top) > 1) menu.style.top = (parseFloat(menu.style.top || 0) + (top - r.top) / zoom) + 'px';
     };
-    new LcWatch(fit).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
+    new LcWatch(fit, true).observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   const icon = document.querySelector('#lc-dock-settings svg');   // same gear for server settings
@@ -777,7 +777,7 @@ window.promptTimedBan = function (uid, username) {
 (function () {
   const st = document.createElement('style');
   st.textContent = ':root{--lcx-box:#f2f3f5}:root:has(body.dark){--lcx-box:#232428}'
-    + 'body.lc-moving #app-settings-modal{visibility:hidden!important}body.lc-moving #lc-discord-settings{display:flex!important;visibility:visible!important;opacity:1!important}'
+    + 'body.lc-moving #app-settings-modal{visibility:hidden!important}'
     + '#lc-settings-body .lc-classic-inside{background:transparent!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;color:inherit!important;text-align:left}'
     + '#lc-settings-body .lc-classic-inside :is(h2,h3,h4,label,p,span,div,b){color:inherit!important}'
     + '#lc-settings-body .lc-classic-inside .settings-scroll{max-height:none!important;overflow:visible!important;background:var(--lcx-box)!important;border-radius:8px!important;padding:16px!important;margin:0 0 16px!important}'
@@ -790,23 +790,28 @@ window.promptTimedBan = function (uid, username) {
   const putBack = () => { if (card && home) { card.classList.remove('lc-classic-inside'); home.appendChild(card); } card = home = null; };
   window.addEventListener('click', e => {
     const tab = e.target.closest('#lc-settings-menu button, #lc-settings-close');
-    if (!tab) return;
+    if (!tab || (tab.classList.contains('lc-moved') && /AI/.test(tab.textContent))) return;
     putBack();
-    const shown = document.getElementById('lc-settings-body'); if (shown) shown.style.visibility = '';
     if (tab.dataset.lcTab !== 'advanced') return;
     const modal = document.getElementById('app-settings-modal'), body = document.getElementById('lc-settings-body'), settings = document.getElementById('lc-discord-settings');
     if (!modal || !body || !window.livechatOpenLegacySettings) return;
     e.stopImmediatePropagation(); e.preventDefault();   // the old handler would flash the old pop-up
     document.body.classList.add('lc-moving');
     document.querySelectorAll('#lc-settings-menu button').forEach(b => b.classList.toggle('lc-selected', b === tab));
-    body.replaceChildren(); body.style.visibility = 'hidden';
+    const sample = body.querySelector('h1') || body.querySelector('h2');
     const show = () => {
       card = modal.querySelector('.choice-card') || modal.firstElementChild; home = modal;
       if (!card) return;
-      card.classList.add('lc-classic-inside'); body.replaceChildren(card);
+      card.classList.add('lc-classic-inside');
+      const old = card.querySelector('h1,h2,h3');
+      if (old && !card.querySelector('.lc-classic-title')) {   // same kind of title as the other tabs
+        const title = document.createElement(sample ? sample.tagName : 'h1'); title.className = ((sample && sample.className) || '') + ' lc-classic-title'; title.textContent = 'Classic Settings';
+        old.style.display = 'none'; card.prepend(title);
+      }
+      body.replaceChildren(card);
       modal.classList.add('hidden'); settings.classList.add('lc-show');
       const main = document.getElementById('lc-settings-main'); if (main) main.scrollTop = 0;
-      setTimeout(() => { document.body.classList.remove('lc-moving'); body.style.visibility = ''; }, 250);
+      setTimeout(() => document.body.classList.remove('lc-moving'), 100);
     };
     const opened = window.livechatOpenLegacySettings();
     settings.classList.add('lc-show');
@@ -1139,10 +1144,10 @@ window.promptTimedBan = function (uid, username) {
     '#lc-settings-body#lc-settings-body .lc-classic-inside .settings-scroll .set-section{background:transparent!important}',
     '#lc-settings-body#lc-settings-body .lc-classic-inside .set-section :is(div,label){background-color:transparent!important;border-color:transparent!important;box-shadow:none!important}',
     '#lc-discord-settings#lc-discord-settings .settings-option:has(.toggle){display:flex!important;flex-direction:row;align-items:flex-start;gap:10px}',
-    '#lc-discord-settings .settings-option .toggle{order:-1;display:block!important;width:18px!important;height:18px!important;min-width:18px;flex:0 0 18px;margin:2px 0 0!important}',
+    '#lc-discord-settings .settings-option .toggle{order:2;margin-left:auto!important;display:block!important;width:18px!important;height:18px!important;min-width:18px;flex:0 0 18px;margin:2px 0 0!important}',
     '#lc-discord-settings .settings-option .toggle input{opacity:1!important;position:static!important;width:18px!important;height:18px!important;margin:0!important;appearance:auto!important;display:block!important}',
     '#lc-discord-settings .settings-option .toggle .slider{display:none!important}',
-    '.theme-swatch .tdot{box-shadow:0 0 0 2px #8b8fa8!important}'
+    '.theme-swatch .tdot[style*="255, 255, 255"],.theme-swatch .tdot[style*="#fff"]{box-shadow:0 0 0 2px #8b8fa8 inset!important}'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -1160,10 +1165,33 @@ window.promptTimedBan = function (uid, username) {
       let item = row; while (item && item.parentElement.id !== 'groups-list') item = item.parentElement;
       const gap = item ? (parseFloat(getComputedStyle(item).marginBottom) || 0) + (parseFloat(getComputedStyle(item).marginTop) || 0) || 6 : 6;
       const set = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); };
-      set(sort, 'height', search.offsetHeight + 'px'); set(sort, 'padding-top', '0px'); set(sort, 'padding-bottom', '0px');
-      set(sort, 'margin-top', '0px'); set(sort, 'margin-bottom', gap + 'px'); set(search, 'margin-top', '4px'); set(search, 'margin-bottom', (gap + 4) + 'px');
+      set(sort, 'height', '28px'); set(sort, 'min-height', '28px'); set(sort, 'font-size', '12px'); set(sort, 'border-radius', '8px'); set(sort, 'padding-top', '0px'); set(sort, 'padding-bottom', '0px');
+      set(sort, 'margin-top', '0px'); set(sort, 'margin-bottom', gap + 'px'); set(search, 'margin-top', '10px'); set(search, 'margin-bottom', (gap + 6) + 'px');
     }
   };
   new LcWatch(paint, true).observe(document.body, { childList: true, subtree: true });
   setTimeout(paint, 1500);
+})();
+
+// ----- No wiggles, centred Send, no faint box round the widgets -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#sidebar .list-item,#sidebar .list-item:hover,#friends-list>*,#friends-list>*:hover,[class*="toast"],[id*="toast"]{animation:none!important;transform:none!important}',
+    '#friends-list>*,#friends-list>*:hover{transition:none!important}',
+    '#chat-input-area .action-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0 20px!important;line-height:1!important;text-align:center!important}',
+    '#lc-settings-body#lc-settings-body #lc-widget-picker{border:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}',
+    '#lc-discord-settings .settings-option .so-info{flex:1 1 auto!important;width:auto!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+// ----- Status dots: the same clear colours everywhere -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = ['online:#31c489', 'idle:#f0b232', 'dnd:#ed4245', 'sleep:#8b5cf6'].map(x => {
+    const [name, colour] = x.split(':');
+    return '#app-screen#app-screen .lc-presence-dot.lc-' + name + ',#app-screen#app-screen .status-dot.' + name + '{background-color:' + colour + '!important}';
+  }).join('');
+  document.head.appendChild(st);
 })();

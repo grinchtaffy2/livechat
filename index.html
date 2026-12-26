@@ -20588,7 +20588,7 @@ const manual = p.status || 'auto';
 
 // Being disconnected wins over any saved manual status.
 
-if (!p.online || manual === 'offline') return 'offline';
+if (manual === 'offline' || (!p.online && manual !== 'dnd' && manual !== 'sleep')) return 'offline';   // Off to bed / Do Not Disturb stay on after you leave
 
 if (manual === 'dnd') return 'dnd';
 
