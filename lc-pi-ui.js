@@ -643,44 +643,72 @@ window.promptTimedBan = function (uid, username) {
   new LcWatch(() => decorate(), true).observe(document.body, { childList: true, subtree: true });
   decorate();
 
-  // Servers: sort menu, and dragging switches to your own (custom) order.
+  // Servers: sort menu. Dragging keeps what you see, moves one server, and switches to Custom order.
   const list = document.getElementById('groups-list');
   if (list) {
-    const key = el => el.textContent.replace(/\d+/g, '').trim();
+    const key = el => ((el.querySelector('.lc-sidebar-name') || el).textContent || '').trim();
     const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-    const idOf = el => Object.keys(myGroupsData || {}).find(g => key(el).includes((myGroupsData[g].name || '').replace(/\d+/g, '').trim())) || '';
+    const idOf = el => Object.keys(myGroupsData || {}).find(g => (myGroupsData[g].name || '').trim() === key(el)) || '';
     const size = el => Object.keys(((serverData || {})[idOf(el)] || {}).members || {}).length;
     const pick = document.createElement('select');
     pick.id = 'lc-server-sort';
     pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
     pick.value = read('lc-server-sort', 'custom');
     list.parentNode.insertBefore(pick, list);
-    let held = null;
+    let drag = null;
+    const rows = () => [...list.children].filter(c => c.querySelector('.lc-sidebar-name'));
     const apply = () => {
-      const items = [...list.children], order = read('lc-server-order', []), mode = pick.value;
-      if (held) return;
-      items.forEach(i => { i.draggable = true; });
+      if (drag && drag.moving) return;
+      const items = rows(), order = read('lc-server-order', []);
       const rank = i => { const n = order.indexOf(key(i)); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => key(a).localeCompare(key(b)), new: (a, b) => idOf(b).localeCompare(idOf(a)), old: (a, b) => idOf(a).localeCompare(idOf(b)), popular: (a, b) => size(b) - size(a) };
-      const sorted = [...items].sort(by[mode]);
+      const sorted = [...items].sort(by[pick.value]);
       if (sorted.some((el, n) => el !== items[n])) sorted.forEach(el => list.appendChild(el));
+      items.forEach(i => { if (i.draggable) i.draggable = false; });
     };
     pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
-    new LcWatch(() => { if (!held) apply(); }).observe(list, { childList: true });
-    list.addEventListener('dragstart', e => {
-      held = [...list.children].find(c => c.contains(e.target));
-      write('lc-server-order', [...list.children].map(key)); pick.value = 'custom'; write('lc-server-sort', 'custom');   // dragging always means your own order
+    new LcWatch(apply, true).observe(list, { childList: true });
+    list.addEventListener('dragstart', e => e.preventDefault(), true);
+    list.addEventListener('pointerdown', e => {
+      const row = rows().find(c => c.contains(e.target));
+      if (e.button !== 0 || e.pointerType !== 'mouse' || !row || e.target.closest('.server-gear,button')) return;
+      drag = { row, x: e.clientX, y: e.clientY, moving: false };
     });
-    list.addEventListener('dragover', e => {
-      const over = [...list.children].find(c => c.contains(e.target));
-      if (!held || !over || over === held) return;
+    document.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (!drag.moving) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        const r = drag.row.getBoundingClientRect(), zoom = r.width / drag.row.offsetWidth || 1;
+        const copy = drag.row.cloneNode(true);
+        copy.style.cssText += ';position:fixed!important;z-index:2147483000;margin:0!important;pointer-events:none;box-sizing:border-box;width:' + drag.row.offsetWidth + 'px!important;height:' + drag.row.offsetHeight + 'px!important';
+        const holder = document.createElement('div'); holder.id = 'lc-drag-holder'; holder.appendChild(copy); document.getElementById('sidebar').appendChild(holder);
+        Object.assign(drag, { moving: true, copy, holder, zoom, dx: drag.x - r.left, dy: drag.y - r.top });
+        drag.row.classList.add('lc-drop-slot'); pick.value = 'custom'; write('lc-server-sort', 'custom');
+      }
       e.preventDefault();
-      const r = over.getBoundingClientRect();
-      list.insertBefore(held, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+      const place = () => {
+        drag.copy.style.left = '0px'; drag.copy.style.top = '0px';
+        const zero = drag.copy.getBoundingClientRect();
+        drag.copy.style.left = (e.clientX - drag.dx - zero.left) / drag.zoom + 'px';
+        drag.copy.style.top = (e.clientY - drag.dy - zero.top) / drag.zoom + 'px';
+      };
+      place();
+      const over = rows().find(c => { const r = c.getBoundingClientRect(); return c !== drag.row && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (over) { const r = over.getBoundingClientRect(); list.insertBefore(drag.row, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); }
     });
-    list.addEventListener('drop', e => e.preventDefault());
-    list.addEventListener('dragend', () => { write('lc-server-order', [...list.children].map(key)); pick.value = 'custom'; write('lc-server-sort', 'custom'); held = null; });
+    const drop = () => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moving) return;
+      d.holder.remove(); d.row.classList.remove('lc-drop-slot');
+      write('lc-server-order', rows().map(key));
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, true); setTimeout(() => window.removeEventListener('click', stop, true), 0);
+      apply();
+    };
+    document.addEventListener('pointerup', drop);
+    document.addEventListener('pointercancel', drop);
     apply();
   }
 
@@ -841,6 +869,7 @@ window.promptTimedBan = function (uid, username) {
   P['\u25A6'] = '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>';
   P['\u2709'] = P['\uD83D\uDCE7'] = P['\uD83D\uDCE8'] = P['\uD83D\uDCE9'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>';
   P['\uD83E\uDDE9'] = '<path d="M5 8h4a2.5 2.5 0 1 1 5 0h5v4a2.5 2.5 0 1 1 0 5v3H5Z"/>';
+  P['\u2328'] = '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>';
   P['\u2694'] = '<path d="M4 4l12 12M20 4 8 16M5 15l4 4M19 15l-4 4"/>';
   P['\u265F'] = '<circle cx="12" cy="6" r="3"/><path d="M9 20h6l-2-9h-2ZM6 21h12"/>';
   P['\uD83D\uDCCA'] = '<path d="M5 20V10M12 20V4M19 20v-7"/>';
@@ -875,10 +904,8 @@ window.promptTimedBan = function (uid, username) {
   new LcWatch(() => swap(), true).observe(document.body, { childList: true, subtree: true, characterData: true });
   later();
 
-  // Settings: every tab starts at the top; Calendar & Tasks and AI Assistant live in the menu now.
-  document.addEventListener('click', e => {
-    if (e.target.closest('#lc-settings-menu button') || e.target.closest('#lc-dock-settings')) setTimeout(() => {
-      const main = document.getElementById('lc-settings-main'); if (main) { main.scrollTop = 0; const b = document.getElementById('lc-settings-body'); if (b) b.scrollTop = 0; }
+  // Settings: every tab starts at the top; Calendar & Tasks and AI Assistant are part of the menu from the start.
+  const extras = () => {
       const menu = document.getElementById('lc-settings-menu');
       if (!menu || menu.querySelector('.lc-moved')) return;
       const last = menu.querySelector('[data-lc-tab="apps"]');
@@ -890,16 +917,15 @@ window.promptTimedBan = function (uid, username) {
         b.insertAdjacentHTML('afterbegin', '<svg class="lc-tab" viewBox="0 0 24 24">' + (name === 'AI Assistant' ? '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>' : '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>') + '</svg> ');
         if (last) last.insertAdjacentElement('afterend', b); else menu.append(b);
       });
-    }, 30);
+  };
+  new LcWatch(extras, true).observe(document.body, { childList: true, subtree: true });
+  extras();
+  document.addEventListener('click', e => {
+    if (e.target.closest('#lc-settings-menu button') || e.target.closest('#lc-dock-settings')) setTimeout(() => {
+      const main = document.getElementById('lc-settings-main'); if (main) main.scrollTop = 0;
+      const body = document.getElementById('lc-settings-body'); if (body) body.scrollTop = 0;
+    }, 0);
   }, true);
-
-  // Dragging a server: one copy follows the mouse, a grey slot shows where it lands.
-  const list = document.getElementById('groups-list');
-  if (list) {
-    let row = null;
-    list.addEventListener('dragstart', e => { row = [...list.children].find(c => c.contains(e.target)); setTimeout(() => row && row.classList.add('lc-drop-slot'), 0); });
-    list.addEventListener('dragend', () => { list.querySelectorAll('.lc-drop-slot').forEach(x => x.classList.remove('lc-drop-slot')); row = null; });
-  }
 
   const same = document.createElement('style');   // server search and sort box as wide as everything else
   same.textContent = '#sidebar#sidebar #lc-server-sort,#sidebar#sidebar input[placeholder^="Search servers"]{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}';
@@ -1064,4 +1090,41 @@ window.promptTimedBan = function (uid, username) {
   };
   if (app) new LcWatch(align, true).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', align);
+})();
+
+// ----- Owner and admin tags, plain server gear, one search box, matching outlines, settings layout, themes -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '#groups-list .role-badge.owner{background:#d97706!important}#groups-list .role-badge.admin{background:#dc2626!important;color:#fff!important}',
+    '#groups-list .server-gear,#groups-list .server-gear:hover{background:transparent!important;border:0!important;box-shadow:none!important}',
+    '#sidebar input[placeholder^="Search servers"]{display:none!important}',
+    // every box lights up the same way as "Search friends & servers"
+    '#sidebar#sidebar :is(input[type=text],select):focus,dialog :is(input,textarea,select):focus,#lc-discord-settings :is(input[type=text],input[type=password],textarea,select):focus{outline:0!important;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(99,102,241,.3)!important}',
+    'body:not(.dark):not(.theme-rose):not(.theme-slate) :is(#sidebar#sidebar,#lc-discord-settings,dialog) :is(input[type=text],input[type=password],textarea,select):focus{border-color:#7871dc!important;box-shadow:0 0 0 3px #b8c9f1!important}',
+    '#groups-list .lc-drop-slot,#groups-list .lc-drop-slot:hover{background:rgba(127,127,160,.35)!important;border-color:transparent!important;background-image:none!important}',
+    '#groups-list .lc-drop-slot>*{visibility:hidden}',
+    '#lc-drag-holder .lc-drop-slot>*{visibility:visible}',
+    '#lc-settings-body .lc-classic-inside,#lc-settings-body .lc-classic-inside *{animation:none!important;transition:none!important}',
+    '#lc-discord-settings .settings-option{display:block!important;width:100%!important;box-sizing:border-box;writing-mode:horizontal-tb}',
+    '#lc-discord-settings .settings-option .so-info{display:block!important;width:100%!important;flex:none!important;min-width:0}',
+    '#lc-discord-settings .settings-option .so-info *{white-space:normal!important;writing-mode:horizontal-tb!important}',
+    '#lc-discord-settings .settings-option select{display:block;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;margin:8px 0 0!important}',
+    '#lc-discord-settings .theme-swatch{border:2px solid rgba(127,127,160,.5)!important}',
+    '#lc-discord-settings .theme-swatch.sel,.theme-swatch.sel{border:3px solid var(--lcx-text,#fff)!important;box-shadow:0 0 0 4px #6366f1!important}',
+    '.theme-swatch.sel::after{content:"\\2713";margin-left:6px;font-weight:900}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const list = document.getElementById('groups-list');
+  const tags = () => {
+    if (!list || typeof isOwnerAccount !== 'function' || !isOwnerAccount()) return;
+    list.querySelectorAll('.role-badge.admin').forEach(b => { b.classList.replace('admin', 'owner'); b.textContent = 'owner'; });
+  };
+  if (list) new LcWatch(tags, true).observe(list, { childList: true, subtree: true });
+  tags();
+
+  // "Search friends & servers" sits under the Servers title, unchanged.
+  const search = document.getElementById('sidebar-search'), sort = document.getElementById('lc-server-sort');
+  if (search && sort) { const old = search.parentElement; sort.parentNode.insertBefore(search, sort); if (old && !old.children.length) old.style.display = 'none'; }
 })();

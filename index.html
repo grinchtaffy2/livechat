@@ -28834,7 +28834,7 @@ function onTabTitleInput(e) { customTabTitle = e.target.value || ''; appPrefs.ta
 
 const THEMES = [
 
-{ id:'light', name:'Light', dark:false, color:'#6366f1' },
+{ id:'light', name:'Light', dark:false, color:'#ffffff' },
 
 { id:'dark', name:'Dark', dark:true, color:'#0f172a' },
 
@@ -28907,6 +28907,7 @@ const b = document.createElement('button');
 b.className = 'theme-swatch' + (t.id === cur ? ' sel' : '');
 
 b.style.background = t.color;
+if (t.id === 'light') b.style.color = '#1c2030';
 
 b.innerHTML = `<span class="tdot" style="background:${t.dark ? '#0b0e15' : '#ffffff'}"></span>${t.name}`;
 
