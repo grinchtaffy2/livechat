@@ -2,20 +2,30 @@
 window.lcTexts = root => document.createTreeWalker(root, 5, { acceptNode: n => n.nodeType === 1 ? (/^(SCRIPT|STYLE|TEMPLATE|TEXTAREA)$/.test(n.nodeName) || n.id === 'messages' && !n.querySelector('.msg-system') ? 2 : 3) : 1 });
 // Page watchers used by the extras below. They are slowed on purpose so they can never freeze a slow computer.
 // Add ?safe to the end of the address to switch the watchers off when looking for a problem.
+let lastPick = 0;
+addEventListener('input', e => { if (e.target.type === 'color') lastPick = Date.now(); }, true);
 window.LcWatch = window.LcWatch || class {
   constructor(callback, instant) {
     let waiting = false, records = [], runs = 0, since = Date.now(), quick = 0, quickSince = Date.now();
+    let ranAt = 0;
     this.native = new MutationObserver(list => {
       if (/[?&]safe\b/.test(location.search)) return;
       if (instant) {
         if (Date.now() - quickSince > 3000) { quickSince = Date.now(); quick = 0; }
-        if (++quick <= 150) { callback(list, this); this.native.takeRecords(); return; }
+        // Run at once the first time, then at most about 3 times a second, and wait while a colour is being picked.
+        const picking = document.activeElement && document.activeElement.type === 'color';
+        if (++quick <= 150 && !picking && !waiting && Date.now() - ranAt > 350) { ranAt = Date.now(); callback(list, this); this.native.takeRecords(); return; }
       }
       records.push(...list.slice(0, 200));
       if (waiting) return;
       waiting = true;
       if (Date.now() - since > 10000) { since = Date.now(); runs = 0; }
-      setTimeout(() => { waiting = false; const batch = records; records = []; runs++; callback(batch, this); }, runs > 30 ? 2000 : 120);
+      const run = () => {
+        if (document.activeElement && document.activeElement.type === 'color' && Date.now() - lastPick < 600) return setTimeout(run, 600);
+        waiting = false; const batch = records; records = []; runs++; ranAt = Date.now(); callback(batch, this);
+        if (instant) this.native.takeRecords();
+      };
+      setTimeout(run, runs > 30 ? 2000 : instant ? 350 : 120);
     });
   }
   observe(target, options) { this.native.observe(target, options); }
