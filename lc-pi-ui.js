@@ -612,7 +612,6 @@ window.promptTimedBan = function (uid, username) {
     if (!head || !panel || !area || !bar || !bar.offsetWidth || !panel.offsetWidth || innerWidth < 769) return;
     panel.style.setProperty('top', head.offsetHeight + 'px', 'important');
     const width = area.offsetWidth - bar.offsetWidth;
-    if (width > 150 && width < 420) panel.style.setProperty('width', width + 'px', 'important');
   };
   setInterval(align, 500);
 })();
@@ -668,21 +667,21 @@ window.promptTimedBan = function (uid, username) {
     const pick = document.createElement('select');
     pick.id = 'lc-server-sort';
     pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
-    pick.value = read('lc-server-sort', 'custom');
+    pick.value = read('lc-server-sort2', 'az');
     list.parentNode.insertBefore(pick, list);
     let drag = null;
     const rows = () => [...list.children].filter(c => c.dataset.gid && !c.classList.contains('lc-copy'));
     // The list asks for its order while it is being drawn, so nothing jumps around afterwards.
     window.lcOrderServers = ids => {
       const order = read('lc-server-order', []), mode = pick.value;
-      const name = g => ((serverData[g] && serverData[g].name) || (myGroupsData[g] || {}).name || '');
+      const name = g => ((myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name) || '');
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
       return [...ids].sort(by[mode]);
     };
     const apply = () => { if (!(drag && drag.moving)) renderGroupsList(); };
-    pick.onchange = () => { write('lc-server-sort', pick.value); apply(); };
+    pick.onchange = () => { write('lc-server-sort2', pick.value); apply(); };
     list.addEventListener('dragstart', e => e.preventDefault(), true);
     list.addEventListener('pointerdown', e => {
       const row = rows().find(c => c.contains(e.target));
@@ -700,7 +699,7 @@ window.promptTimedBan = function (uid, username) {
         list.appendChild(copy);
         const holder = copy;
         Object.assign(drag, { moving: true, copy, holder, zoom, dx: drag.x - r.left, dy: drag.y - r.top });
-        drag.row.classList.add('lc-drop-slot'); pick.value = 'custom'; write('lc-server-sort', 'custom');
+        drag.row.classList.add('lc-drop-slot'); pick.value = 'custom'; write('lc-server-sort2', 'custom');
       }
       e.preventDefault();
       const place = () => {
@@ -904,7 +903,6 @@ window.promptTimedBan = function (uid, username) {
   P['\uD83D\uDEAB'] = '<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>';
   P['\u23F1'] = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>';
   P['\u2705'] = '<path d="m4 12 5 5L20 6"/>';
-  P['\uD83D\uDCE3'] = P['\uD83D\uDCE2'] = '<path d="M3 10v4h4l9 5V5L7 10ZM19 9a4 4 0 0 1 0 6"/>';
   P['\uD83D\uDCF8'] = P['\uD83D\uDCF7'];
   P['\uD83D\uDD07'] = '<path d="M4 9v6h4l5 4V5L8 9ZM17 9l5 6M22 9l-5 6"/>';
   P['\uD83D\uDDBC'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-4 4 3 3-3 6 5"/>';
@@ -1201,7 +1199,7 @@ window.promptTimedBan = function (uid, username) {
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    '#sidebar .list-item,#sidebar .list-item:hover,#friends-list>*,#friends-list>*:hover,[class*="toast"],[id*="toast"]{animation:none!important;transform:none!important}',
+    '#sidebar .list-item,#sidebar .list-item:hover,#friends-list>*,#friends-list>*:hover{animation:none!important;transform:none!important}',
     '#friends-list>*,#friends-list>*:hover{transition:none!important}',
     '#chat-input-area .action-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0 20px!important;line-height:1!important;text-align:center!important}',
     '#lc-settings-body#lc-settings-body #lc-widget-picker{border:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}',
@@ -1276,5 +1274,66 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
   st.textContent = '#lc-user-card .lc-tools{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#lc-user-card .lc-tools div{display:contents!important}'
     + '#lc-user-card .lc-tools button{width:100%!important;background:var(--lcx-card)!important;background-image:none!important;color:var(--lcx-text)!important;box-shadow:none!important;text-align:center}'
     + '#lc-user-card .lc-tools button[class*="danger"],#lc-user-card .lc-tools button[class*="del"]{background:#b3261e!important;color:#fff!important;grid-column:1/-1}';
+  document.head.appendChild(st);
+})();
+
+// ----- Sidebars without scroll bars, tag button like the call buttons, same spacing in every theme -----
+(function () {
+  const st = document.createElement('style');
+  const moon = '"\\1F319"';
+  st.textContent = [
+    '#sidebar,#sidebar *,#lc-members-panel,#lc-members-panel *,#lc-grade-side,#lc-grade-side *{scrollbar-width:none!important}',
+    '#sidebar::-webkit-scrollbar,#sidebar ::-webkit-scrollbar,#lc-members-panel::-webkit-scrollbar,#lc-members-panel ::-webkit-scrollbar,#lc-grade-side::-webkit-scrollbar,#lc-grade-side ::-webkit-scrollbar{display:none!important;width:0!important}',
+    '#app-screen#app-screen .lc-presence-dot.lc-sleep::after{content:' + moon + ';background:none!important;width:auto;height:auto;font-size:8px;line-height:1;display:flex;align-items:center;justify-content:center}',
+    '#chat-header #lc-server-header-tag{height:36px!important;min-width:36px!important;box-sizing:border-box;border-radius:999px!important;padding:0 12px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:none!important;outline:0!important}',
+    '#chat-header #lc-server-header-tag.hidden{display:none!important}',
+    '#chat-header #lc-server-header-tag.lc-tag-adopted{background:var(--lcx-call,rgba(127,127,170,.2))!important;border:1px solid var(--lcx-call-line,transparent)!important;color:var(--lcx-text)!important}',
+    '#sidebar#sidebar .sidebar-header{padding:14px 10px!important}',
+    '#sidebar#sidebar #sidebar-search{margin-top:10px!important}',
+    '#lc-one-tab{position:fixed;inset:0;z-index:2147483600;background:var(--lcx-menu,#1e2235);color:var(--lcx-text,#fff);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-weight:700;text-align:center;padding:20px}',
+    '#lc-one-tab button{background:var(--brand,#4f46e5);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  // The adopted tag copies the look of the call button, in whatever theme is on.
+  const copyCall = () => {
+    const call = document.querySelector('#chat-header .call-header-btn:not(#lc-server-header-tag)');
+    if (!call || !call.offsetWidth) return;
+    const c = getComputedStyle(call), root = document.documentElement.style;
+    root.setProperty('--lcx-call', c.backgroundColor); root.setProperty('--lcx-call-line', c.borderTopColor);
+  };
+  setInterval(copyCall, 1000);
+  // The "remove tag" box uses the same background as the tag invite box.
+  document.addEventListener('click', () => setTimeout(() => {
+    const ask = document.querySelector('#lc-ask>div'), invite = document.querySelector('#lc-adopt-modal>div');
+    if (ask && invite) { const c = getComputedStyle(invite); ask.style.background = c.backgroundColor + ' ' + c.backgroundImage; ask.style.color = c.color; }
+  }, 30));
+
+  // One open tab per account in this browser: the newest one wins, the old one waits.
+  if (!('BroadcastChannel' in window)) return;
+  const channel = new BroadcastChannel('lc-one-tab'), me = Math.random().toString(36).slice(2);
+  let announced = '';
+  const say = () => channel.postMessage({ me, uid: currentUser.uid });
+  setInterval(() => {
+    const uid = typeof currentUser !== 'undefined' && currentUser ? currentUser.uid : '';
+    if (uid && uid !== announced && !document.getElementById('lc-one-tab')) say();
+    announced = uid;
+  }, 700);
+  channel.onmessage = e => {
+    if (e.data.me === me || typeof currentUser === 'undefined' || !currentUser || e.data.uid !== currentUser.uid || document.getElementById('lc-one-tab')) return;
+    const cover = document.createElement('div'); cover.id = 'lc-one-tab';
+    cover.innerHTML = '<div>LiveChat is open in another tab.</div><button type="button">Use it here</button>';
+    cover.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(cover);
+    try { firebase.database().goOffline(); } catch (x) {}
+  };
+})();
+
+// ----- No red edge under the Owner tag; sort arrow moved in from the edge -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#app-screen#app-screen#app-screen#app-screen .role-badge.owner{border:0!important;box-shadow:none!important;outline:0!important;background:#d5a12b!important;background-image:none!important}'
+    + '#app-screen#app-screen .role-badge.owner::before,#app-screen#app-screen .role-badge.owner::after{box-shadow:none!important;background:transparent!important}'
+    + '#sidebar#sidebar#sidebar #lc-server-sort{-webkit-appearance:none;appearance:none;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238b93b0%27 stroke-width=%273%27 stroke-linecap=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px!important}';
   document.head.appendChild(st);
 })();

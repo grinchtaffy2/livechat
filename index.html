@@ -16019,7 +16019,8 @@ nl = Math.max(4, Math.min(nl, window.innerWidth - pop.offsetWidth - 4));
 
 nt = Math.max(4, Math.min(nt, window.innerHeight - pop.offsetHeight - 4));
 
-pop.style.left = nl + 'px'; pop.style.top = nt + 'px';
+const z = pop.getBoundingClientRect().width / pop.offsetWidth || 1;   // the page is zoomed
+pop.style.left = (nl / z) + 'px'; pop.style.top = (nt / z) + 'px';
 
 });
 
@@ -48386,7 +48387,7 @@ wrap.append(av,content);const box=document.getElementById('messages');box.append
 
 function lcRefreshBotButtons(gid){if(currentChatData?.groupId!==gid)return;for(const [key,m] of Object.entries(currentMessages||{})){if(!m?.botApp||!m.hasAnswer)continue;const w=document.getElementById('msg-wrapper-'+key);if(!w)continue;const should=!m.answerRevealed&&amIMemberOf(gid)&&!amIMuted(gid)&&serverData[gid]?.installedApps?.[m.botApp];const old=w.querySelector('.lc-reveal-answer');if(!should&&old)old.remove();else if(should&&!old){const c=w.querySelector('.lc-app-message-content');if(c){const b=lcAppBtn('View answer',async()=>{b.disabled=true;try{await lcAppRequest(gid,'reveal','',m.botApp,key);}catch(e){b.disabled=false;showToast(e.message);}});b.className='lc-reveal-answer';c.append(b);}}}}
 
-function lcAddBotMembers(panel,gid){const entries=lcInstalled(gid);if(!entries.length)return;panel.append(lcAppNode('h3','Apps — '+entries.length));for(const [id,a] of entries){const row=lcAppNode('div',undefined,'lc-app-member');row.append(lcAppNode('span','🟢 '+a.icon),lcAppNode('strong',a.name),lcAppNode('span','APP','lc-app-tag'));panel.append(row);}}
+function lcAddBotMembers(panel,gid){const entries=lcInstalled(gid);return;if(!entries.length)return;panel.append(lcAppNode('h3','Apps — '+entries.length));for(const [id,a] of entries){const row=lcAppNode('div',undefined,'lc-app-member');row.append(lcAppNode('span','🟢 '+a.icon),lcAppNode('strong',a.name),lcAppNode('span','APP','lc-app-tag'));panel.append(row);}}
 
 function lcMatchmakerSuggestions(gid,val){
 
