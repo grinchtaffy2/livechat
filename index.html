@@ -4451,7 +4451,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <button id="admin-tab-servers" class="admin-tab" onclick="switchAdminTab('servers')">🏷 Servers</button>
 
-<button type="button" class="admin-tab" onclick="if(isAdminAccount()){closeAdminHub();openGamesMenu();}">🎮 Manage games</button>
+<button type="button" class="admin-tab" onclick="if(isAdminAccount()){closeAdminHub();openGamesMenu();window.lcGamesFromAdmin=true;}">🎮 Manage games</button>
 
 </div>
 
@@ -4703,7 +4703,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <div class="set-section" style="margin-top:16px;">🔐 Optional tools (admins get all by default)</div>
 
-<p class="safe-tool-note">Grant tools per account. Changes sync to every signed-in device. Unchecked tools disappear from Settings. Server-backed history enforces access in Firebase rules; client-only tools are not a hard security boundary.</p>
+<p class="safe-tool-note">Grant tools per account. Changes sync to every signed-in device. Unchecked tools disappear from Settings. Server-backed history enforces access in server rules; client-only tools are not a hard security boundary.</p>
 
 <div id="admin-extra-grants" class="ai-admin-user-list" style="max-height:235px;overflow:auto;">Loading grants…</div>
 
@@ -6131,7 +6131,7 @@ true // automatically refresh tokens
 
 );
 
-console.info('[LiveChat] Enterprise App Check initialized; verify tokens in Firebase Console before enforcement.');
+console.info('[LiveChat] Enterprise App Check initialized; verify tokens in the console before enforcement.');
 
 } else {
 
@@ -6161,7 +6161,7 @@ window.addEventListener('DOMContentLoaded', function () {
 
 const box = document.getElementById('auth-error');
 
-if (box) box.innerText = "Couldn't load Firebase. Make sure you're online and open this file as a real web page (not a sandboxed preview), then reload.";
+if (box) box.innerText = "Couldn't load the server. Make sure you're online and open this file as a real web page (not a sandboxed preview), then reload.";
 
 const screen = document.getElementById('auth-screen');
 
@@ -6875,7 +6875,7 @@ if (el && peer === pc && peer.connectionState === 'connected') el.innerHTML = ro
 
 // Never look up Google emails in the public username index, nor create a parallel
 
-// account for a Google identity that is already linked to an existing Firebase UID.
+// account for a Google identity that is already linked to an existing Account ID.
 
 function livechatGoogleProvider() {
 
@@ -6909,17 +6909,17 @@ const messages = {
 
 'weak-password': 'Password must contain at least 6 characters.',
 
-'invalid-email': 'Firebase rejected the account email format. Check your Firebase Authentication configuration.',
+'invalid-email': 'The server rejected the account email format. Check your sign-in configuration.',
 
 'too-many-requests': 'Too many attempts. Try again in a little while.',
 
-'network-request-failed': 'Cannot reach Firebase. Check internet, browser shields and tracking protection.',
+'network-request-failed': 'Cannot reach the server. Check internet, browser shields and tracking protection.',
 
-'internal-error': 'Firebase returned an internal error. Check your browser console and Firebase settings.',
+'internal-error': 'The server returned an internal error. Check your browser console and server settings.',
 
-'user-disabled': 'This account was disabled in Firebase Authentication.',
+'user-disabled': 'This account was disabled in sign-in.',
 
-'web-storage-unsupported': 'Allow cookies/site storage for Firebase and Google sign-in.'
+'web-storage-unsupported': 'Allow cookies/site storage for sign-in.'
 
 };
 
@@ -6931,7 +6931,7 @@ if (messages[code]) return messages[code] + (code ? ' [auth/' + code + ']' : '')
 
 return (mode === 'google' ? 'Google sign-in failed.' : 'Could not create account.') +
 
-(code ? ' Firebase error: auth/' + code : ' Check Firebase Authentication settings and the browser console.');
+(code ? ' the server error: auth/' + code : ' Check sign-in settings and the browser console.');
 
 }
 
@@ -6963,7 +6963,7 @@ await auth.signInWithPopup(livechatGoogleProvider());
 
 } catch (e) {
 
-console.warn('Google Firebase authentication failed:', e?.code || e?.name || 'unknown');
+console.warn('Google the server authentication failed:', e?.code || e?.name || 'unknown');
 
 if (error) error.textContent = livechatFirebaseAuthError(e, 'google');
 
@@ -7349,11 +7349,11 @@ const code=String(e?.code||'');
 
 status.textContent=code==='auth/too-many-requests'?'Too many requests. Try again later.':
 
-code==='auth/unauthorized-continue-uri'?'Authorize grinchtaffy1.github.io in Firebase Authentication → Settings → Authorized domains.':
+code==='auth/unauthorized-continue-uri'?'Authorize grinchtaffy1.github.io in sign-in → Settings → Authorized domains.':
 
 code==='auth/invalid-email'?'Enter a valid email address.':
 
-'Could not send the reset email. Check your connection and Firebase email template setup. '+(code||'');
+'Could not send the reset email. Check your connection and email setup. '+(code||'');
 
 } finally {button.disabled=false}
 
@@ -7467,7 +7467,7 @@ try{
 
 await user.verifyBeforeUpdateEmail(target);
 
-alert('Firebase sent a verification link to '+target+'. Open it to connect this email to your SAME account. You may need to sign in again afterward. Your username, friends and messages stay with your original account.');
+alert('The server sent a verification link to '+target+'. Open it to connect this email to your SAME account. You may need to sign in again afterward. Your username, friends and messages stay with your original account.');
 
 }catch(e){alert(livechatFirebaseAuthError(e,'signup')+(e?.code==='auth/requires-recent-login'?' Sign out, sign back in, then retry.':''));}
 
@@ -7479,7 +7479,7 @@ const errorDisplay=document.getElementById('auth-error');
 
 if(livechatSignupInFlight)throw Error('Registration already in progress.');
 
-if(!firebaseReady||!auth||!db)throw Error('Firebase is not ready.');
+if(!firebaseReady||!auth||!db)throw Error('The server is not ready.');
 
 livechatSignupInFlight=true;
 
@@ -7521,7 +7521,7 @@ if(email && !email.endsWith('@chatapp.local')) {
 
 try { await newUser.updateProfile({displayName:username}); }
 
-catch (profileError) { console.warn('Firebase Auth display name update failed:', profileError?.code || 'unknown'); }
+catch (profileError) { console.warn('The server Auth display name update failed:', profileError?.code || 'unknown'); }
 
 }
 
@@ -7633,7 +7633,7 @@ if(!/^[a-z0-9_-]{2,32}$/.test(name)){error.textContent='Username must be 2–32 
 
 try{await createLivechatAccount(name,password,name+'@chatapp.local');window.location.reload();}
 
-catch(e){console.warn('Signup error',e?.code||e?.message);error.textContent=/permission.denied/i.test(e?.code||e?.message||'')?'Firebase database denied signup. Publish the UPDATED firebase-rules.json in your project.':(e?.code?livechatFirebaseAuthError(e,'signup'):e?.message||'Could not sign up')}
+catch(e){console.warn('Signup error',e?.code||e?.message);error.textContent=/permission.denied/i.test(e?.code||e?.message||'')?'server denied signup. Publish the newest server files on the Pi.':(e?.code?livechatFirebaseAuthError(e,'signup'):e?.message||'Could not sign up')}
 
 }
 
@@ -9333,7 +9333,7 @@ lcUpdateUnreadUI();
 
 db.ref('chatReadState/'+currentUser.uid+'/'+id+'/lastSeenKey').set(key)
 
-.catch(e=>console.warn('Cannot save unread read checkpoint (publish updated Firebase rules):',e));
+.catch(e=>console.warn('Cannot save unread read checkpoint (publish the newest server files):',e));
 
 }
 
@@ -9423,7 +9423,7 @@ if(currentUser?.uid!==unreadOwner||unreadGeneration!==lcUnreadGeneration)return;
 
 console.warn('Unread listener error:', err);
 
-if (currentUser && auth?.currentUser?.uid === currentUser.uid) console.warn('Unread counts may require updated Firebase database rules for /unread/' + currentUser.uid);
+if (currentUser && auth?.currentUser?.uid === currentUser.uid) console.warn('Unread counts may require an updated server for /unread/' + currentUser.uid);
 
 });
 
@@ -10243,7 +10243,7 @@ showToast(on ? 'Call recording is available again.' : 'Call recording turned off
 
 updateRecordingFeatureUi();
 
-showToast('Could not change call recording. Check Firebase appConfig rules.');
+showToast('Could not change call recording. Check the server.');
 
 } finally { if (master) master.disabled = false; }
 
@@ -11683,7 +11683,7 @@ showToast('Server created');
 
 console.warn('Create server failed:', e);
 
-showToast('Could not create server. Check Firebase rules/connection.');
+showToast('Could not create server. Check server connection.');
 
 }
 
@@ -14987,7 +14987,7 @@ updateServerCallBar();
 
 alert('Could not join the call: ' + (/permission_denied|permission denied/i.test(msg)
 
-? 'The server denied the participant write. Verify the groupCalls participant Firebase rules.'
+? 'The server denied the participant write. Verify the groupCalls participant server rules.'
 
 : msg.slice(0,180)));
 
@@ -15363,7 +15363,7 @@ bumpUnreadForCurrentChat(sentChat,sentUid);
 
 console.warn('Message send failed:', err);
 
-showToast(err?.message||'Message failed to send. Check your connection or Firebase rules.');if(currentUser?.uid===sentUid&&currentChatData?.chatId===sentChat.chatId&&!input.value)input.value=text;
+showToast(err?.message||'Message failed to send. Check your connection or server rules.');if(currentUser?.uid===sentUid&&currentChatData?.chatId===sentChat.chatId&&!input.value)input.value=text;
 
 });
 
@@ -15601,7 +15601,7 @@ if (isSettingsOpenFor(groupId)) setTimeout(renderServerSettings, 200);
 
 console.warn((ban ? 'Ban' : 'Kick') + ' failed:', err);
 
-showToast('Could not ' + (ban ? 'ban' : 'kick') + ' ' + tName + ': ' + ((err && err.message) || 'permission denied. Check your Firebase rules.'));
+showToast('Could not ' + (ban ? 'ban' : 'kick') + ' ' + tName + ': ' + ((err && err.message) || 'permission denied. Check your server rules.'));
 
 });
 
@@ -17186,7 +17186,7 @@ showToast('All recordings deleted.'); if (typeof loadAdminRecordings === 'functi
 
 if (typeof loadStorageMeter === 'function') loadStorageMeter();
 
-}).catch(err => { showToast('Delete failed: ' + ((err&&err.message)||'Firebase rejected the delete.')); console.warn('deleteAllRecordings',err); })
+}).catch(err => { showToast('Delete failed: ' + ((err&&err.message)||'The server rejected the delete.')); console.warn('deleteAllRecordings',err); })
 
 .then(() => { if (btn) { btn.disabled = false; btn.innerText = '🗑 Delete all'; } });
 
@@ -17378,7 +17378,7 @@ const uname = document.createElement('div'); uname.className = 'admin-uname'; un
 
 const isOwnerRow = uid === OWNER_UID;
 
-const badge = isOwnerRow ? ' <span class="admin-monitor-tag" title="Owner">👑 owner</span>'
+const badge = isOwnerRow ? ' <span class="role-badge owner" title="Owner">owner</span>'
 
 : (adminsData[uid] ? ' <span class="admin-monitor-tag" title="Admin">🛡️ admin</span>' : '');
 
@@ -17388,7 +17388,7 @@ const idRow = document.createElement('div'); idRow.className = 'admin-pass';
 
 const code = document.createElement('code'); code.innerText = uid;
 
-code.title = 'Firebase UID';
+code.title = 'Account ID';
 
 idRow.appendChild(code);
 
@@ -18007,7 +18007,7 @@ document.getElementById('lc-global-announcement-count').textContent = text.lengt
 
 document.getElementById('lc-global-announcement-preview').textContent = text.trim() || 'Your announcement will appear here.';
 
-document.getElementById('lc-global-announcement-status').textContent = !globalAnnouncementLoaded ? 'Announcement status unavailable or loading. Check your connection and Firebase rules.' : globalAnnouncement?.id ? 'Active announcement: ' + globalAnnouncement.text : 'No active site-wide announcement.';
+document.getElementById('lc-global-announcement-status').textContent = !globalAnnouncementLoaded ? 'Announcement status unavailable or loading. Check your connection and server rules.' : globalAnnouncement?.id ? 'Active announcement: ' + globalAnnouncement.text : 'No active site-wide announcement.';
 
 const ready = !announcementBusy && !announcementImageBusy && globalAnnouncementLoaded && announcementSessionIsCurrent(announcementSessionUid) && isAdminAccount();
 
@@ -18857,7 +18857,7 @@ safeTools=toolsCheck.val()||{};
 
 } catch (err) {
 
-showToast('Login As is missing Firebase chat/server permissions. Publish the included rules.');
+showToast('Login As is missing chat permissions. Publish the included rules.');
 
 console.warn('Login As preflight:', err); return;
 
@@ -20409,7 +20409,7 @@ presenceSessionsLoaded.delete(uid);
 
 unwatchPresenceSession(uid);
 
-console.warn('Check Firebase presenceSessions rules:',err);
+console.warn('Check the server:',err);
 
 });
 
@@ -23605,7 +23605,7 @@ const box = document.getElementById('admin-yt-quota-body');
 
 const usage = Number(ytRequestsToday) || 0;
 
-const label = ytUsageKnown ? `${usage} / ${YT_DAILY_REQUEST_CAP} requests used today` : 'Unable to read YouTube usage — check connection and Firebase rules';
+const label = ytUsageKnown ? `${usage} / ${YT_DAILY_REQUEST_CAP} requests used today` : 'Unable to read YouTube usage — check connection and server rules';
 
 if (line) {
 
@@ -23739,7 +23739,7 @@ line.append(who,amount);list.appendChild(line);
 
 box.appendChild(list);
 
-} catch(e){box.textContent='Could not load the all-user YouTube report. Deploy the included Firebase rules. '+(e?.message||e);}
+} catch(e){box.textContent='Could not load the all-user YouTube report. Deploy the newest server files. '+(e?.message||e);}
 
 }
 
@@ -23865,7 +23865,7 @@ warnYTPoints();
 
 console.warn('YouTube usage increment failed:', e);
 
-showToast('YouTube usage could not be saved; check Firebase permissions.');
+showToast('YouTube usage could not be saved; check server permissions.');
 
 }
 
@@ -25575,7 +25575,7 @@ showToast('Sent to ' + friendName);
 
 console.warn('Send video to friend failed:', err);
 
-showToast('Could not send to ' + friendName + ': ' + ((err && err.message) || 'permission denied — check Firebase rules.'));
+showToast('Could not send to ' + friendName + ': ' + ((err && err.message) || 'permission denied — check server rules.'));
 
 });
 
@@ -28821,7 +28821,7 @@ if (/weak-password|WEAK_PASSWORD|at least 6/i.test(raw)) return 'New password is
 
 if (/too-many-requests|TOO_MANY_ATTEMPTS|blocked all requests/i.test(raw))
 
-return 'Too many attempts — Firebase paused this device for a bit. Wait ~15–60 min and try again.';
+return 'Too many attempts — the server paused this device for a bit. Wait ~15–60 min and try again.';
 
 if (/requires-recent-login/i.test(raw)) return 'For security, log out and back in, then change your password.';
 
@@ -30528,7 +30528,7 @@ showToast('Admin message sent to ' + (g.name || 'server'));
 
 if (btn) btn.disabled = false;
 
-showToast('Could not send. Firebase rules must allow admins to write to this server chat.');
+showToast('Could not send. server rules must allow admins to write to this server chat.');
 
 console.warn('Admin all-server send failed:', err);
 
@@ -30990,7 +30990,7 @@ html += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;marg
 
 if (parts && Number.isFinite(rawTotal)) {
 
-html += `<p style="font-size:11px;color:#98a2b3;margin-top:8px;">Downloaded JSON: <b>${formatBytes(rawTotal)}</b> · estimate adds ${Math.round((STORAGE_ESTIMATE_OVERHEAD-1)*100)}% for Firebase structural/index overhead.</p>`;
+html += `<p style="font-size:11px;color:#98a2b3;margin-top:8px;">Downloaded JSON: <b>${formatBytes(rawTotal)}</b> · estimate adds ${Math.round((STORAGE_ESTIMATE_OVERHEAD-1)*100)}% for storage overhead.</p>`;
 
 }
 
@@ -31834,7 +31834,7 @@ if(g.sharedId){try{await db.ref('sharedHtmlGames/'+g.sharedId+'/hidden').set(tru
 
 if(g.customId){window.removeCustomGame(g.customId);return;}
 
-if(g.builtinId)try{await db.ref('disabledBuiltinGames/'+g.builtinId).set(true);showToast('Game removed from the shared menu.');}catch(e){showToast('Could not remove game. Publish the updated Firebase rules and try again.');}
+if(g.builtinId)try{await db.ref('disabledBuiltinGames/'+g.builtinId).set(true);showToast('Game removed from the shared menu.');}catch(e){showToast('Could not remove game. Publish the newest server files and try again.');}
 
 }
 
@@ -32664,7 +32664,7 @@ const close=button('Close');header.append(title,close);
 
 const intro=document.createElement('p');intro.textContent='Manual backup only. Export your world or settings from Tuff Client if it supports export, then upload that file here. Download it on another device and use the game’s own import option. Multiplayer progress is controlled by the game server.';
 
-const note=document.createElement('p');note.style.color='#f9e4ab';note.textContent='One file, up to 4 MiB. Saving replaces the previous backup. Do not upload passwords, session tokens or account credentials. Stored in Firebase under your own LiveChat account, not end-to-end encrypted.';
+const note=document.createElement('p');note.style.color='#f9e4ab';note.textContent='One file, up to 4 MiB. Saving replaces the previous backup. Do not upload passwords, session tokens or account credentials. Stored in the server under your own LiveChat account, not end-to-end encrypted.';
 
 const input=document.createElement('input');input.type='file';input.setAttribute('aria-label','Choose an exported game save or settings file');
 
@@ -32698,7 +32698,7 @@ function safeName(name){return String(name||'tuff-save.bin').replace(/[\x00-\x1f
 
 input.addEventListener('change',sync);
 
-save.onclick=()=>run(async()=>{check();const file=input.files?.[0];if(!file)return;if(!file.size||file.size>MAX)throw Error('Choose a non-empty file no larger than 4 MiB.');if(!confirm('Upload this exported file to your own Firebase backup? This replaces any previous backup.'))return;state.textContent='Saving backup…';const bytes=new Uint8Array(await file.arrayBuffer());check();const data={name:safeName(file.name),bytes:bytes.length,base64:bytesToBase64(bytes),savedAt:firebase.database.ServerValue.TIMESTAMP};await ref().set(data);check();input.value='';await read();});
+save.onclick=()=>run(async()=>{check();const file=input.files?.[0];if(!file)return;if(!file.size||file.size>MAX)throw Error('Choose a non-empty file no larger than 4 MiB.');if(!confirm('Upload this exported file to your own backup? This replaces any previous backup.'))return;state.textContent='Saving backup…';const bytes=new Uint8Array(await file.arrayBuffer());check();const data={name:safeName(file.name),bytes:bytes.length,base64:bytesToBase64(bytes),savedAt:firebase.database.ServerValue.TIMESTAMP};await ref().set(data);check();input.value='';await read();});
 
 download.onclick=()=>run(async()=>{check();await read();check();if(!record)throw Error('No backup available.');const raw=atob(record.base64);if(raw.length!==record.bytes)throw Error('Backup data is incomplete.');const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=safeName(record.name);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 
@@ -34333,7 +34333,7 @@ for (const chatId of chatIds) cleanup.push(db.ref('typing/'+chatId+'/'+uid).remo
 
 const outcomes=await Promise.allSettled(cleanup);
 
-if (outcomes.some(x=>x.status==='rejected')) console.warn('Some ban cleanup writes were denied; Firebase rules may need updating.');
+if (outcomes.some(x=>x.status==='rejected')) console.warn('Some ban cleanup writes were denied; server rules may need updating.');
 
 livechatContactBanCache.set(uid,banRecord);
 
@@ -36787,13 +36787,13 @@ if(currentUser.uid===AI_OWNER_UID){
 
 const secure=lcEl('div');secure.style.cssText='padding:12px;border-top:2px solid #e2e8f0;margin-top:10px;';
 
-const tip=lcEl('p',null,'Security: old LiveChat versions saved users’ passwords as plain text in Firebase. Remove these old password copies before connecting Gmail accounts. This does not change anyone’s Firebase login password.');
+const tip=lcEl('p',null,'Security: old LiveChat versions saved users’ passwords as plain text in the server. Remove these old password copies before connecting Gmail accounts. This does not change anyone’s the server login password.');
 
 const btn=lcEl('button',null,'🔐 Remove old stored password copies');
 
 btn.onclick=async()=>{
 
-if(!confirm('Remove ALL old plaintext password copies in Realtime Database? Firebase Authentication logins will still work.'))return;
+if(!confirm('Remove ALL old plaintext password copies in the database? Logins will still work.'))return;
 
 btn.disabled=true;try{
 
@@ -36803,7 +36803,7 @@ method:'POST',headers,body:JSON.stringify({confirm:'PURGE_PLAINTEXT_PASSWORDS'})
 
 const d=await r.json();if(!r.ok)throw new Error(d.error||'Migration failed');
 
-tip.textContent='Removed '+d.removed+' plaintext password copies. Firebase Authentication passwords were not changed.';
+tip.textContent='Removed '+d.removed+' plaintext password copies. Login passwords were not changed.';
 
 }catch(e){showToast('Password cleanup failed: '+(e?.message||e));}finally{btn.disabled=false;}
 
@@ -40551,7 +40551,7 @@ catch(e){console.warn('Old server tag reservation cleanup failed:',e)}
 
 toast('Tag saved: '+next+'. Members can choose to adopt it.');return true;
 
-}catch(e){toast('Could not save server tag: '+(e?.code==='PERMISSION_DENIED'?'Permission denied. Publish the updated Firebase rules first.':e.message||e));return false}
+}catch(e){toast('Could not save server tag: '+(e?.code==='PERMISSION_DENIED'?'Permission denied. Publish the newest server files first.':e.message||e));return false}
 
 }
 
@@ -40605,7 +40605,7 @@ s.icon=data;picture.style.backgroundImage='url('+JSON.stringify(data)+')';pictur
 
 toast('Server icon saved.');updateServerList();renderAdminServerIdentityList();
 
-}catch(e){toast('Icon upload failed: '+(e?.code==='PERMISSION_DENIED'?'Publish the updated Firebase rules first.':e.message||e))}
+}catch(e){toast('Icon upload failed: '+(e?.code==='PERMISSION_DENIED'?'Publish the newest server files first.':e.message||e))}
 
 finally{action.disabled=false}
 
@@ -41803,7 +41803,7 @@ if(a.file.size>maxGif)throw Error('GIF is too large for LiveChat profiles (maxim
 
 const data=await readDataURL(a.file);
 
-if(data.length>1450000)throw Error('GIF exceeds the Firebase profile size limit.');
+if(data.length>1450000)throw Error('GIF exceeds the profile size limit.');
 
 result={data,crop:{w:+(g.iw/g.vw*100).toFixed(2),h:+(g.ih/g.vh*100).toFixed(2),x:+(g.iw>g.vw?(-g.dx/(g.iw-g.vw)*100):50).toFixed(2),y:+(g.ih>g.vh?(-g.dy/(g.ih-g.vh)*100):50).toFixed(2)}};
 
@@ -44157,7 +44157,7 @@ const integrity=/integrity check failed/i.test(String(s));
 
 const quota=/too many subrequests/i.test(String(s));
 
-const advice=quota?'This is a Cloudflare Worker database-request limit, NOT a Chromebook or Stockfish engine problem. Both the updated index.html and worker.js are required. The fix loads friend Elo only when clicked and Game History only when opened. After deploying, reload Chess Arena.':integrity?'The server could not verify a saved game. Install the updated chess Worker, then press Retry. This error can also happen if the Firebase service-account key was replaced. Your existing Elo will not be silently reset.':'If Stockfish failed, place stockfish-19-lite-single.js and stockfish-19-lite-single.wasm in the GitHub engines/ folder. For network errors, check your Worker deployment. Your other games are unaffected.';
+const advice=quota?'This is a Cloudflare Worker database-request limit, NOT a Chromebook or Stockfish engine problem. Both the updated index.html and worker.js are required. The fix loads friend Elo only when clicked and Game History only when opened. After deploying, reload Chess Arena.':integrity?'The server could not verify a saved game. Install the updated chess Worker, then press Retry. This error can also happen if the the server service-account key was replaced. Your existing Elo will not be silently reset.':'If Stockfish failed, place stockfish-19-lite-single.js and stockfish-19-lite-single.wasm in the GitHub engines/ folder. For network errors, check your Worker deployment. Your other games are unaffected.';
 
 state.root.innerHTML=`<div class="lc-chess-hub"><h2>♟ Chess Arena</h2><p class="lc-chess-error">${esc(s)}</p><p>${esc(advice)}</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="lc-chess-primary" id="lc-chess-retry">↻ Retry</button><button class="lc-chess-primary" id="lc-chess-menu">← Back to Chess Arena</button><button class="lc-chess-primary lc-chess-check-compat" type="button">🔍 Check Chess Compatibility</button><button class="lc-chess-primary" id="lc-chess-offline">♟ Offline practice (after placement)</button></div><pre id="lc-chess-diagnostic-output" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;background:#141e2b;border:1px solid #52627e;border-radius:10px;padding:12px;margin-top:12px;color:#e3edfc;font-size:12px"></pre><p style="opacity:.8;font-size:12px">Offline practice runs on this device only. No account Elo or live friend matches are changed.</p></div>`;
 
@@ -47753,7 +47753,7 @@ const uid=currentUser.uid;if(subUid===uid&&sub)return;unsubscribe();subUid=uid;
 
 const ref=db.ref('adminSchedule/'+uid+'/items');const callback=snap=>{if(!owner()||currentUser.uid!==uid)return;items=snap.val()||{};itemsLoaded=true;render();checkReminders();checkDailySummary();checkEveningReview()};sub={ref,callback};
 
-ref.on('value',callback,error=>{notifyText('Schedule cannot sync: '+(error?.message||'Check Firebase rules'))});
+ref.on('value',callback,error=>{notifyText('Schedule cannot sync: '+(error?.message||'Check server rules'))});
 
 const h=db.ref('adminSchedule/'+uid+'/reminderHistory');const hcb=snap=>{if(owner()&&currentUser.uid===uid){historyItems=snap.val()||{};renderHistory()}};historySub={ref:h,callback:hcb};h.on('value',hcb,()=>{});
 
@@ -48157,7 +48157,7 @@ try{auth.onAuthStateChanged(()=>setTimeout(tick,1400))}catch(_){}
 
 #msg-search-bar input{flex:1 1 150px;min-width:0;max-width:100%;box-sizing:border-box}#msg-search-bar button{position:relative;flex:0 0 auto!important;min-width:34px;min-height:34px;width:auto!important;pointer-events:auto!important;touch-action:manipulation}#msg-search-count{min-width:0;white-space:nowrap}
 
-#chat-area:has(#msg-search-bar:not(.hidden)) #lc-members-panel,#chat-area:has(#msg-search-bar:not(.hidden)) #lc-grade-side{display:none!important}
+@media(max-width:768px){#chat-area:has(#msg-search-bar:not(.hidden)) #lc-members-panel,#chat-area:has(#msg-search-bar:not(.hidden)) #lc-grade-side{display:none!important}}
 
 #chat-area:has(#msg-search-bar:not(.hidden)) :is(#messages,#chat-input-area,#typing-indicator,#reply-bar,#mute-banner,#input-area,#message-input-area,#message-input-container,.msg-composer){margin-right:0!important}
 
@@ -48863,9 +48863,9 @@ const uid=currentUser?.uid;if(!uid||impersonating||auth.currentUser?.uid!==uid)t
 
 if(lcPushRegisterJob)return lcPushRegisterJob;
 
-lcPushRegisterJob=(async()=>{const config=await lcGetPushConfig();if(!config.enabled)throw Error('Ask the site owner to configure Firebase push.');
+lcPushRegisterJob=(async()=>{const config=await lcGetPushConfig();if(!config.enabled)throw Error('Ask the site owner to configure push notifications.');
 
-await lcPushSdk();if(!('PushManager' in window)||!(await firebase.messaging.isSupported()))throw Error('This browser does not support Firebase push.');
+await lcPushSdk();if(!('PushManager' in window)||!(await firebase.messaging.isSupported()))throw Error('This browser does not support push notifications.');
 
 const reg=await lcNotificationRegistration();if(!reg)throw Error('Service worker unavailable.');await navigator.serviceWorker.ready;
 
@@ -49255,9 +49255,9 @@ window.lcOpenSocialPoll=()=>{if(!uid()||!currentChatData)return showToast('Open 
 
 window.lcAnonymousPollCard=(msg,key)=>{const card=cardBase(msg,'📊','Anonymous poll'),u=uid(),gid=currentChatData?.chatId,wrap=el('div',undefined,'lc-anon-poll'),status=el('p','Results are private until you request them.','lc-social-muted');let busy=false;const choices=(msg.choices||[]).slice(0,10);const buttons=choices.map((text,i)=>btn(text,()=>request('vote',i)));const refresh=btn('Refresh results',()=>request('read'));const request=async(op,choice)=>{if(busy||!valid(u)||currentChatData?.chatId!==gid)return;busy=true;for(const b of buttons)b.disabled=true;refresh.disabled=true;try{const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/private-poll',{method:'POST',headers:await aiAuthHeaders(),body:JSON.stringify({op,gid,key,choice})});const data=await r.json();if(!r.ok)throw Error(data.error||'Poll unavailable');if(!valid(u)||!card.isConnected)return;const total=data.counts.reduce((a,b)=>a+b,0);buttons.forEach((b,i)=>{b.textContent=(data.mine===i?'✓ ':'')+choices[i]+' · '+data.counts[i]+(total?' ('+Math.round(data.counts[i]/total*100)+'%)':'');b.disabled=data.closed});status.textContent=total+' votes'+(data.closed?' · Closed':' · Anonymous to other participants');}catch(e){status.textContent=e.message;buttons.forEach(b=>b.disabled=!!msg.pollEndsAt&&msg.pollEndsAt<=presenceNow())}finally{busy=false;refresh.disabled=false}};buttons.forEach(b=>{b.disabled=!!msg.pollEndsAt&&msg.pollEndsAt<=presenceNow();wrap.append(b)});if(msg.pollEndsAt)wrap.append(el('p','Closes '+new Date(msg.pollEndsAt).toLocaleString(),'lc-social-muted'));wrap.append(refresh,status);card.append(wrap);return card};
 
-window.lcHealthButton=()=>{if($('lc-health-button'))return;const b=btn('System health & diagnostics',()=>window.lcOpenHealth());b.id='lc-health-button';$('admin-account-metrics-note')?.after(b);const e=btn('Pause LiveChat',async()=>{if(!isAdminAccount()||impersonating)return;const d=openDialog('lc-emergency-pause','Pause LiveChat');if(!d)return;d.append(el('p','Pause the site for everyone, including admins. Messaging, calls and tools will be interrupted. Saved data and Firebase rules remain unchanged.'),el('p','Administrators can reopen LiveChat from the maintenance page. Old or modified clients may still access Firebase directly. This is not a guaranteed database lock.'));const status=el('p','');const action=btn('Pause site now',async()=>{if(!isAdminAccount()||impersonating||action.disabled)return;action.disabled=true;status.textContent='Pausing…';try{const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/maintenance/control',{method:'POST',headers:await aiAuthHeaders(),body:JSON.stringify({op:'set',paused:true})});const a=await r.json();if(!r.ok||a.paused!==true)throw Error(a.error||'Pause failed');status.textContent='Paused. Notifying connected tabs…';try{const id='reload-pause-'+Date.now()+'-'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));await Promise.race([primaryDb.ref('appConfig/livechatReload').set({id,requestedAt:firebase.database.ServerValue.TIMESTAMP,requestedBy:primaryAuth.currentUser.uid}),new Promise(resolve=>setTimeout(resolve,2000))]);}catch{}window.lcEnterMaintenance()}catch(err){status.textContent=err.message||'Could not pause.';action.disabled=false}});d.append(action,status);close(d);d.showModal()});e.id='lc-emergency-button';b.after(e)};
+window.lcHealthButton=()=>{if($('lc-health-button'))return;const b=btn('System health & diagnostics',()=>window.lcOpenHealth());b.id='lc-health-button';$('admin-account-metrics-note')?.after(b);const e=btn('Pause LiveChat',async()=>{if(!isAdminAccount()||impersonating)return;const d=openDialog('lc-emergency-pause','Pause LiveChat');if(!d)return;d.append(el('p','Pause the site for everyone, including admins. Messaging, calls and tools will be interrupted. Saved data and server rules remain unchanged.'),el('p','Administrators can reopen LiveChat from the maintenance page. Old or modified clients may still access the server directly. This is not a guaranteed database lock.'));const status=el('p','');const action=btn('Pause site now',async()=>{if(!isAdminAccount()||impersonating||action.disabled)return;action.disabled=true;status.textContent='Pausing…';try{const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/maintenance/control',{method:'POST',headers:await aiAuthHeaders(),body:JSON.stringify({op:'set',paused:true})});const a=await r.json();if(!r.ok||a.paused!==true)throw Error(a.error||'Pause failed');status.textContent='Paused. Notifying connected tabs…';try{const id='reload-pause-'+Date.now()+'-'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));await Promise.race([primaryDb.ref('appConfig/livechatReload').set({id,requestedAt:firebase.database.ServerValue.TIMESTAMP,requestedBy:primaryAuth.currentUser.uid}),new Promise(resolve=>setTimeout(resolve,2000))]);}catch{}window.lcEnterMaintenance()}catch(err){status.textContent=err.message||'Could not pause.';action.disabled=false}});d.append(action,status);close(d);d.showModal()});e.id='lc-emergency-button';b.after(e)};
 
-window.lcOpenHealth=()=>{if(!isAdminAccount())return;const u=uid(),d=openDialog('lc-health-panel','System health');if(!d)return;const box=section('Checks on demand');const run=async()=>{if(!valid(u)||!isAdminAccount())return;box.replaceChildren(el('h4','Checks on demand'),el('p','Checking…'));const rows=[];try{const a=await db.ref('.info/connected').once('value');rows.push('Firebase connection: '+(a.val()?'connected':'offline'))}catch{rows.push('Firebase connection: unavailable')}try{const h=await aiAuthHeaders();delete h['Content-Type'];const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/compat/status',{headers:h,cache:'no-store'});const a=await r.json();rows.push('Worker authentication and profile lookup: '+(r.ok&&a.database?'passed':'failed'))}catch{rows.push('Worker: unavailable')}if(!valid(u)||!d.open)return;box.replaceChildren(el('h4','Checks on demand'),...rows.map(t=>el('p',t)),el('p','YouTube quota, Firebase billable downloads and actual proxy website compatibility are not measured by this check. Use the provider dashboards for actual limits.','lc-social-muted'))};const usage=section('Local Firebase activity');const showUsage=()=>{if(!valid(u)||!isAdminAccount())return;const q=lcQuotaDiagnostics();const report=[
+window.lcOpenHealth=()=>{if(!isAdminAccount())return;const u=uid(),d=openDialog('lc-health-panel','System health');if(!d)return;const box=section('Checks on demand');const run=async()=>{if(!valid(u)||!isAdminAccount())return;box.replaceChildren(el('h4','Checks on demand'),el('p','Checking…'));const rows=[];try{const a=await db.ref('.info/connected').once('value');rows.push('Server connection: '+(a.val()?'connected':'offline'))}catch{rows.push('Server connection: unavailable')}try{const h=await aiAuthHeaders();delete h['Content-Type'];const r=await fetch(AI_WORKER_URL.replace(/\/$/,'')+'/compat/status',{headers:h,cache:'no-store'});const a=await r.json();rows.push('Worker authentication and profile lookup: '+(r.ok&&a.database?'passed':'failed'))}catch{rows.push('Worker: unavailable')}if(!valid(u)||!d.open)return;box.replaceChildren(el('h4','Checks on demand'),...rows.map(t=>el('p',t)),el('p','YouTube quota, server downloads and actual proxy website compatibility are not measured by this check. Use the provider dashboards for actual limits.','lc-social-muted'))};const usage=section('Local server activity');const showUsage=()=>{if(!valid(u)||!isAdminAccount())return;const q=lcQuotaDiagnostics();const report=[
 
 'Session: '+Math.max(0,Math.round((Date.now()-q.started)/60000))+' min',
 
@@ -49267,7 +49267,7 @@ window.lcOpenHealth=()=>{if(!isAdminAccount())return;const u=uid(),d=openDialog(
 
 'Attachment fetches: '+q.mediaReads,'Attachment cache hits: '+q.mediaHits,'Attachment characters received (base64/text estimate): '+q.mediaChars];
 
-usage.replaceChildren(el('h4','Local Firebase activity'),...report.map(t=>el('p',t)),el('p','Counts only instrumented operations in this browser; not a billable usage meter. No messages, user identifiers or credentials are included.','lc-social-muted'),btn('Refresh local counts',showUsage),btn('Copy diagnostic summary',()=>copyTextToClipboard(report.join('\n'))));};showUsage();d.append(box,btn('Run checks',run),usage);close(d);d.showModal();run()};
+usage.replaceChildren(el('h4','Local server activity'),...report.map(t=>el('p',t)),el('p','Counts only instrumented operations in this browser; not a billable usage meter. No messages, user identifiers or credentials are included.','lc-social-muted'),btn('Refresh local counts',showUsage),btn('Copy diagnostic summary',()=>copyTextToClipboard(report.join('\n'))));};showUsage();d.append(box,btn('Run checks',run),usage);close(d);d.showModal();run()};
 
 // Watch Together: official YouTube embed, one compact room per chat; subscribe only while open.
 

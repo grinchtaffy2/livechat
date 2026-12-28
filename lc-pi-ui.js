@@ -444,7 +444,8 @@ window.promptTimedBan = function (uid, username) {
     const line = (t, strong) => { const p = box.appendChild(document.createElement(strong ? 'h3' : 'p')); p.textContent = t; p.style.margin = '4px 0'; };
     line(info.username, true); line('Email: ' + info.email); line('IP: ' + (info.ip || 'not known'));
     if (info.sameIp.length) line('⚠ Same IP as: ' + info.sameIp.join(', ') + '. An IP ban would affect them too.');
-    if (info.sameDevice.length) line('⚠ Same device as: ' + info.sameDevice.join(', '));
+    line('Possible alt accounts (same device):', false);
+    line(info.sameDevice.length ? info.sameDevice.join(', ') : 'none found', false);
     const button = (t, fn) => { const b = box.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = t; b.onclick = () => { card.remove(); fn(); }; };
     button('View profile', () => { window.closeAdminHub(); window.openPublicProfile(uid, info.username); });
     // every tool for this person is right here; they go back to the list when the card closes
@@ -674,7 +675,10 @@ window.promptTimedBan = function (uid, username) {
     // The list asks for its order while it is being drawn, so nothing jumps around afterwards.
     window.lcOrderServers = ids => {
       const order = read('lc-server-order', []), mode = pick.value;
-      const name = g => ((myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name) || '');
+      const known = read('lc-server-names', {});
+      ids.forEach(g => { const n = (myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name); if (n) known[g] = n; });
+      write('lc-server-names', known);
+      const name = g => String(known[g] || '');
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
@@ -1336,4 +1340,122 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     + '#app-screen#app-screen .role-badge.owner::before,#app-screen#app-screen .role-badge.owner::after{box-shadow:none!important;background:transparent!important}'
     + '#sidebar#sidebar#sidebar #lc-server-sort{-webkit-appearance:none;appearance:none;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238b93b0%27 stroke-width=%273%27 stroke-linecap=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px!important}';
   document.head.appendChild(st);
+})();
+
+// ----- Search and calls leave the member list alone; light mode for sounds and games; tool buttons react to the mouse -----
+(function () {
+  const st = document.createElement('style');
+  const light = 'body:not(.dark):not(.theme-rose):not(.theme-slate)';
+  st.textContent = [
+    '@media(min-width:769px){'
+      + '#chat-area:is(.lc-show-members,.lc-side-grades) #msg-search-bar,#chat-area:is(.lc-show-members,.lc-side-grades) #msg-search-all-results{margin-right:var(--lcx-panel-w,236px)!important}'
+      + 'body:has(#chat-area.lc-show-members) #call-overlay:not(.minimized){right:var(--lcx-panel-w,236px)!important;width:auto!important}}',
+    light + ' .lc-audio-settings{background:#f2f3f5!important;border-color:#dfe3ec!important;color:#1c2030!important}',
+    light + ' .lc-audio-settings :is(h2,.lc-audio-header,label,span,strong,b){color:#1c2030!important}',
+    light + ' .lc-audio-settings .lc-audio-desc{color:#5f6675!important}',
+    light + ' .lc-audio-settings .lc-audio-row{border-color:#dfe3ec!important}',
+    light + ' .lc-audio-settings :is(select,button){background:#fff!important;color:#1c2030!important;border:1px solid #c7cfde!important}',
+    light + ' .games-card{background:#f7f8fb!important;color:#1c2030!important;border-color:#dfe3ec!important}',
+    light + ' .games-card :is(header,div,li){background-color:transparent!important;border-color:#dfe3ec!important;color:#1c2030!important}',
+    light + ' .games-card :is(h2,h3,h4,p,span,label,strong,small){color:#1c2030!important}',
+    light + ' .games-card :is(input,select,textarea){background:#fff!important;color:#1c2030!important;border:1px solid #c7cfde!important}',
+    'dialog button,.games-card button{transition:filter .15s ease,background-color .15s ease!important}',
+    'dialog button:hover,.games-card button:hover{filter:brightness(1.18) saturate(1.05)!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const measure = () => {
+    const panel = document.getElementById('lc-members-panel') , side = document.getElementById('lc-grade-side');
+    const open = panel && panel.offsetWidth ? panel : side && side.offsetWidth ? side : null;
+    if (open) document.documentElement.style.setProperty('--lcx-panel-w', open.offsetWidth + 'px');
+  };
+  setInterval(measure, 500);
+
+  // Closing the games menu goes back to the Admin Panel if you opened it from there.
+  const games = document.getElementById('games-modal');
+  if (games) new MutationObserver(() => {
+    if (!games.classList.contains('show') && window.lcGamesFromAdmin) { window.lcGamesFromAdmin = false; window.openAdminHub(); }
+  }).observe(games, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ----- Game pictures: symbols as big as the other pictures -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#games-modal .games-card button:not([aria-label="Close"]) div svg.lc-sym{width:30px!important;height:30px!important;color:#fff!important}';
+  document.head.appendChild(st);
+})();
+
+// ----- Status dots like the status menu, announce box, steady admin tabs, alts list, bars touching -----
+(function () {
+  const st = document.createElement('style');
+  const dot = '#app-screen#app-screen#app-screen .lc-presence-dot';
+  const look = { online: ['#34d399', '52,211,153'], idle: ['#f5b301', '245,179,1'], dnd: ['#ef4444', '239,68,68'], sleep: ['#8b5cf6', '139,92,246'], offline: ['#7a8699', '122,134,153'] };
+  st.textContent = [
+    dot + '{width:11px!important;height:11px!important;border:0!important}',
+    ...Object.entries(look).map(([n, [c, rgb]]) => dot + '.lc-' + n + '{background-color:' + c + '!important;box-shadow:0 0 0 3px rgba(' + rgb + ',.25)!important}'),
+    '#lc-all-text{background:var(--lcx-field,#232735)!important;color:var(--lcx-text,#e7e9f0)!important;border:1px solid var(--lcx-line,#3a3f55)!important;border-radius:8px;padding:10px;font:inherit}',
+    '#admin-modal#admin-modal{align-items:flex-start!important;justify-content:center}',
+    '#admin-modal#admin-modal .choice-card{margin:12px auto!important;align-self:flex-start!important;min-height:calc(100% - 24px)}',
+    '#admin-alts-groups .admin-row{display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer}',
+    '.admin-monitor-tag{background:#d5a12b!important;color:#fff!important}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  // Alts: a list of names like the Users tab. Clicking one opens the same box, with its possible alts.
+  if (typeof renderAdminAlts === 'function') {
+    const original = renderAdminAlts;
+    window.renderAdminAlts = function () {
+      original();
+      const box = document.getElementById('admin-alts-groups'); if (!box) return;
+      const byDevice = {};
+      Object.entries(adminAllUsers || {}).forEach(([uid, u]) => { if (u && u.lastDeviceId) (byDevice[u.lastDeviceId] = byDevice[u.lastDeviceId] || []).push({ uid, name: u.username }); });
+      const people = Object.values(byDevice).filter(g => g.length > 1).flat().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      box.textContent = people.length ? '' : 'No possible alt accounts right now.';
+      people.forEach(p => {
+        const row = box.appendChild(document.createElement('div')); row.className = 'admin-row';
+        const av = row.appendChild(document.createElement('div')); av.className = 'admin-av'; av.textContent = String(p.name || '?').charAt(0).toUpperCase();
+        const nm = row.appendChild(document.createElement('div')); nm.className = 'admin-uname'; nm.textContent = p.name;
+        row.onclick = () => { const tag = document.querySelector('#admin-list [data-site-role-uid="' + CSS.escape(p.uid) + '"]'); if (tag) tag.click(); };
+      });
+    };
+  }
+
+  // The typing bar reaches right up to the member list.
+  setInterval(() => {
+    const panel = document.getElementById('lc-members-panel'), bar = document.getElementById('chat-input-area');
+    if (!bar || innerWidth < 769) return;
+    const width = panel && panel.offsetWidth ? panel.offsetWidth + 'px' : '';
+    if (bar.dataset.lcGap !== width) { bar.dataset.lcGap = width; width ? bar.style.setProperty('margin-right', width, 'important') : bar.style.removeProperty('margin-right'); }
+  }, 300);
+})();
+
+// ----- Top bar and bottom bars: same height, same colour, bottom joined up -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '@media(min-width:769px){'
+    + '#app-screen#app-screen :is(#chat-header,#chat-input-area,#lc-account-dock){height:58px!important;min-height:58px!important;max-height:58px!important;box-sizing:border-box!important;background:var(--lcx-bar,#141721)!important}'
+    + '#app-screen#app-screen #chat-header{padding-top:0!important;padding-bottom:0!important;align-items:center;border-bottom:1px solid var(--lcx-bar-line,#23283a)!important}'
+    + '#app-screen#app-screen :is(#chat-input-area,#lc-account-dock){padding-top:0!important;padding-bottom:0!important;align-items:center!important;margin-top:0!important;margin-bottom:0!important;border:0!important;border-top:1px solid var(--lcx-bar-line,#23283a)!important;box-shadow:none!important;border-radius:0!important}'
+    + '#app-screen#app-screen #sidebar{border-right:0!important;position:relative}'
+    + '#app-screen#app-screen #sidebar::after{content:"";position:absolute;top:0;right:0;bottom:58px;width:1px;background:var(--lcx-bar-line,#23283a);pointer-events:none}'
+    + '}';
+  document.head.appendChild(st);
+  // The bar colour is whatever the top bar uses in the theme that is on.
+  const paint = () => {
+    const root = document.documentElement.style, body = document.body.className;
+    const light = !/\bdark\b|theme-(rose|slate)/.test(body);
+    const head = document.getElementById('chat-header'); if (!head) return;
+    const probe = head.style.getPropertyValue('background'); head.style.removeProperty('background');
+    root.removeProperty('--lcx-bar');
+    st.disabled = true;
+    const c = getComputedStyle(head);
+    let colour = c.backgroundColor, line = c.borderBottomColor;
+    st.disabled = false;
+    if (probe) head.style.setProperty('background', probe);
+    if (/rgba\(.*, 0\)|transparent/.test(colour)) colour = light ? '#e2eaf3' : '#141721';
+    colour = colour.replace(/^rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)$/, 'rgb($1,$2,$3)');   // solid, so both ends match
+    root.setProperty('--lcx-bar', colour); root.setProperty('--lcx-bar-line', line);
+  };
+  new MutationObserver(() => setTimeout(paint, 50)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(paint, 300); setTimeout(paint, 2500);
 })();
