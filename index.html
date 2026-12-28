@@ -5503,7 +5503,7 @@ oninput="onCustomStatusInput(event)" onkeydown="onEmojiFieldKeydown(event)">
 
 <div id="settings-invite-list" class="settings-scroll"></div>
 
-<button onclick="sendSelectedInvites()" style="background:#2ecc71;">Send Invites</button>
+<button onclick="sendSelectedInvites()" style="background:var(--brand,#4f46e5);color:#fff;">Send Invites</button>
 
 </div>
 
@@ -8969,7 +8969,7 @@ document.getElementById('preset-avatar-grid').inert=value;
 
 }
 
-const LC_AVATAR_HISTORY_MAX=6;
+const LC_AVATAR_HISTORY_MAX=5;
 
 function lcHistoryAvatarValid(uri){return typeof uri==='string'&&uri.length<=1450000&&(PRESET_AVATARS.includes(uri)||/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(uri));}
 
@@ -30966,7 +30966,7 @@ let html = `
 
 </div>
 
-<div style="font-size:12px;color:#7f8c8d;margin:6px 0 12px;">${pct.toFixed(1)}% of the free 1 GB used${pct>=80?' — <b style="color:#ef4444;">getting close, free some space!</b>':''}</div>
+<div style="font-size:12px;color:#7f8c8d;margin:6px 0 12px;">${pct.toFixed(1)}% of the of 1 GB used${pct>=80?' — <b style="color:#ef4444;">getting close, free some space!</b>':''}</div>
 
 ${parts ? '<div class="set-section" style="margin:0 0 6px;">Biggest branches</div>' : ''}`;
 
@@ -41127,7 +41127,7 @@ function lcOwnerCrown(){const crown=created('span','lc-owner-crown');crown.title
 
 function memberRow(uid,member,isGroup,isOwner=false){const online=typeof visibleStatus==='function'?visibleStatus(uid):'offline';const user=(profileCache[uid]||{}), label=String((typeof displayNameFor==='function'&&displayNameFor(uid,member?.username))||member?.username||user.displayName||'Member');const el=created('button','lc-member-row '+(online==='offline'?'lc-offline':'')+(isGroup&&isOwner?' lc-server-owner':''));el.type='button';const av=created('span','lc-member-avatar',label[0].toUpperCase());if(typeof userAvatarCache!=='undefined'&&userAvatarCache[uid]){av.style.backgroundImage='url('+JSON.stringify(userAvatarCache[uid])+')';av.textContent=''};
 
-const dot=created('i','lc-presence-dot lc-'+online);av.dataset.lcMiniEffectUid=uid;av.append(dot);const content=created('span','lc-member-label');const head=created('span','lc-member-head');const name=created('b','',label);name.dataset.lcLiveProfileName=uid;head.append(name);if(isGroup&&isOwner)head.append(lcOwnerCrown());const slot=created('span','lc-tag-slot');slot.dataset.lcTagUid=uid;const chip=tagEl(uid);if(chip)slot.append(chip);head.append(slot);content.append(head);const bio=created('small','lc-member-bio',String(user.bio||'').trim()||' ');bio.dataset.lcBioUid=uid;content.append(bio);el.append(av,content);el.title=label+(isGroup&&isOwner?' · Server owner':'')+' · '+online;el.onclick=()=>{if(typeof window.livechatShowPublicProfile==='function')window.livechatShowPublicProfile(uid,label,isGroup?currentChatData?.groupId:null)};watchChoice(uid);watchProfile(uid);return el}
+const dot=created('i','status-dot lc-member-status '+online);av.dataset.lcMiniEffectUid=uid;av.append(dot);const content=created('span','lc-member-label');const head=created('span','lc-member-head');const name=created('b','',label);name.dataset.lcLiveProfileName=uid;head.append(name);if(isGroup&&isOwner)head.append(lcOwnerCrown());const slot=created('span','lc-tag-slot');slot.dataset.lcTagUid=uid;const chip=tagEl(uid);if(chip)slot.append(chip);head.append(slot);content.append(head);const bio=created('small','lc-member-bio',String(user.bio||'').trim()||' ');bio.dataset.lcBioUid=uid;content.append(bio);el.append(av,content);el.title=label+(isGroup&&isOwner?' · Server owner':'')+' · '+online;el.onclick=()=>{if(typeof window.livechatShowPublicProfile==='function')window.livechatShowPublicProfile(uid,label,isGroup?currentChatData?.groupId:null)};watchChoice(uid);watchProfile(uid);return el}
 
 function openFullDMBanner(src,person){
 
@@ -46419,25 +46419,25 @@ function buildNotes(){
 
 return [
 
-{title:'Welcome to LiveChat 👋',desc:'Send messages, join servers, and call friends. This quick tour shows the main controls.',target:null,button:'My sidebar'},
+{title:'Welcome to LiveChat',desc:'Send messages, join servers, and call friends. This quick tour shows the main controls.',target:null,button:'My sidebar'},
 
-{title:'Your sidebar 🧩',desc:'This highlighted spot is where your widget shortcuts appear when you add them in Settings → Apps & Connections.',target:'#lc-classic-widgets',fallback:'#lc-tour-widget-placeholder',button:'Settings',open:()=>window.livechatCloseSettings?.()},
+{title:'Your sidebar',desc:'This highlighted spot is where your widget shortcuts appear when you add them in Settings → Apps & Connections.',target:'#lc-classic-widgets',fallback:'#lc-tour-widget-placeholder',button:'Settings',open:()=>window.livechatCloseSettings?.()},
 
-{title:'Settings ⚙',desc:'Use the gear near your profile to open Settings.',target:'#lc-dock-settings',fallback:'#app-settings-btn',button:'More settings',open:()=>window.livechatCloseSettings?.()},
+{title:'Settings',desc:'Use the gear near your profile to open Settings.',target:'#lc-dock-settings',fallback:'#app-settings-btn',button:'More settings',open:()=>window.livechatOpenSettings?.('account')},
 
-{title:'Classic Settings ⚙',desc:'Classic Settings has more precise options for sounds, calls, YouTube and other preferences. Use the shortcut at the top of your sidebar, or open Settings → Classic Settings if you hid it.',target:'#lc-original-settings-shortcut',fallback:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{if(typeof appPrefs!=='undefined'&&appPrefs.classicSettingsShortcutHidden===true)window.livechatOpenSettings?.('advanced');else window.livechatCloseSettings?.();}},
+{title:'Classic Settings',desc:'Classic Settings has more options for sounds, calls, widgets and more. You find it in Settings, at the bottom of the menu.',target:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{if(typeof appPrefs!=='undefined'&&appPrefs.classicSettingsShortcutHidden===true)window.livechatOpenSettings?.('advanced');else window.livechatCloseSettings?.();}},
 
 {title:'Apps & Connections',desc:'Use this tab to find AI, YouTube, and optional widgets.',target:'#lc-settings-menu button[data-lc-tab="apps"]',button:'Show apps',open:()=>window.livechatOpenSettings?.('account')},
 
-{title:'Games 🎮',desc:'In Settings → Apps & Connections, choose Open Games. The full Games menu and Chess Arena are available to signed-in users.',target:'#lc-app-more-games-entry',fallback:'#games-settings-row',button:'Add widgets',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
+{title:'Games',desc:'In Settings → Apps & Connections, choose Open Games. The full Games menu and Chess Arena are available to signed-in users.',target:'#lc-app-more-games-entry',fallback:'#games-settings-row',button:'Add widgets',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
 
 {title:'Add widgets',desc:'Switch on shortcuts for the tools you like. They appear near the top of your sidebar.',target:'#lc-modern-widget-picker h2',fallback:'#lc-widget-grades-row',button:'Find GradeView',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
 
-{title:'GradeView 📊',desc:'In Settings → Apps & Connections, scroll down to Grade Studio and press Open GradeView. This opens your grades, assignments, attendance and what-if scores. No widget is needed.',target:'#lc-app-gradeview-open',fallback:'#lc-app-gradeview-entry',button:'Find YouTube',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
+{title:'GradeView',desc:'In Settings → Apps & Connections, scroll down to Grade Studio and press Open GradeView. This opens your grades, assignments, attendance and what-if scores. No widget is needed.',target:'#lc-app-gradeview-open',fallback:'#lc-app-gradeview-entry',button:'Find YouTube',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
 
-{title:'YouTube ▶',desc:'In Settings → Apps & Connections, press Open YouTube to search and watch videos. You can optionally add a sidebar shortcut too.',target:'#lc-app-youtube-entry',fallback:'#lc-modern-widget-picker h2',button:'Find AI',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
+{title:'YouTube',desc:'In Settings → Apps & Connections, press Open YouTube to search and watch videos. You can optionally add a sidebar shortcut too.',target:'#lc-app-youtube-entry',fallback:'#lc-modern-widget-picker h2',button:'Find AI',open:()=>window.livechatOpenSettings?.('apps'),scroll:true},
 
-{title:'AI Assistant 🤖',desc:'Press Open AI in Apps & Connections or enable the AI widget. Your remaining daily questions appear inside AI. The original home screen is the default. In Settings → Appearance, enable Custom home screen or the optional quick app switcher (Ctrl+K by default).',target:'#lc-app-ai-entry',button:'Finish',open:()=>window.livechatOpenSettings?.('apps'),scroll:true}
+{title:'AI Assistant',desc:'Press Open AI in Apps & Connections or enable the AI widget. Your remaining daily questions appear inside AI. The original home screen is the default. In Settings → Appearance, enable Custom home screen or the optional quick app switcher (Ctrl+K by default).',target:'#lc-app-ai-entry',button:'Finish',open:()=>window.livechatOpenSettings?.('apps'),scroll:true}
 
 ];
 
@@ -49195,7 +49195,7 @@ const openDialog=(id,title)=>{if(!uid()||$(id))return null;const d=lcAppDialog(t
 
 function section(title){const e=el('section',undefined,'lc-social-card');e.append(el('h4',title));return e}
 
-function close(d){d.append(btn('Close',()=>d.close()))}
+function close(d){d.append((()=>{const x=btn('\u00d7',()=>d.close());x.className='lc-x';x.setAttribute('aria-label','Close');d.style.position='relative';return x})())}
 
 function homePrefs(){const p={layout:'dashboard',auto:false,shortcut:false,key:'k',hidden:[],...get('preferences',{})};if(!Array.isArray(p.hidden))p.hidden=[];if(p.homeSettingsVersion!==2){p.auto=false;p.homeExplicit=false;p.homeSettingsVersion=2;}return p}
 

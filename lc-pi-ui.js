@@ -678,7 +678,7 @@ window.promptTimedBan = function (uid, username) {
       const known = read('lc-server-names', {});
       ids.forEach(g => { const n = (myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name); if (n) known[g] = n; });
       write('lc-server-names', known);
-      const name = g => String(known[g] || '');
+      const name = g => String((serverData[g] && serverData[g].name) || known[g] || '').trim().toLowerCase();
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
@@ -840,7 +840,7 @@ window.promptTimedBan = function (uid, username) {
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    '#sidebar#sidebar .header-actions,#sidebar#sidebar #my-status-pill,#sidebar#sidebar #lc-classic-widgets{display:none!important}',
+    '#sidebar#sidebar .header-actions,#sidebar#sidebar #my-status-pill{display:none!important}',
     '#lc-owner-row{display:flex;gap:8px;justify-content:center;margin-top:8px}',
     '#lc-owner-row#lc-owner-row>button:not(.hidden){width:auto!important;height:30px!important;flex:0 0 auto!important;padding:0 12px!important;font-size:12px!important;font-weight:700;color:#fff!important;border:0;border-radius:8px;display:inline-flex!important;align-items:center;gap:6px}',
     '#lc-owner-row #admin-servers-btn{background:#d97706!important}#lc-owner-row #admin-hub-btn{background:#dc2626!important}',
@@ -943,8 +943,7 @@ window.promptTimedBan = function (uid, username) {
       const menu = document.getElementById('lc-settings-menu');
       if (!menu || menu.querySelector('.lc-moved')) return;
       const last = menu.querySelector('[data-lc-tab="apps"]');
-      [['Calendar & Tasks', () => [...document.querySelectorAll('#lc-classic-widgets button')].find(b => /Calendar/.test(b.textContent))],
-       ['AI Assistant', () => [...document.querySelectorAll('.header-actions button')].find(b => /AI/.test(b.textContent))]].reverse().forEach(([name, original]) => {
+      [['Calendar & Tasks', () => [...document.querySelectorAll('#lc-classic-widgets button')].find(b => /Calendar/.test(b.textContent))],].reverse().forEach(([name, original]) => {
         if (!original()) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'lc-moved ' + (last ? last.className.replace('lc-selected', '') : ''); b.textContent = name;
         b.onclick = () => { const o = original(); if (name !== 'AI Assistant') document.getElementById('lc-settings-close').click(); if (o) o.click(); };
@@ -985,8 +984,7 @@ window.promptTimedBan = function (uid, username) {
   const st = document.createElement('style');
   st.textContent = [
     '#chat-header button,#chat-header button svg{color:var(--lcx-text)!important}',
-    '#messages .msg-system .sys-body,#messages .msg-system .sys-body.mod{background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important}',
-    '#messages .msg-system .sys-body.announce{background:var(--brand,#4f46e5)!important;color:#fff!important}',
+    '#messages .msg-system .sys-body:not(.announce){background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important}',
     '.server-ctx-menu,#lc-sys-menu{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
     '.server-ctx-menu button{color:var(--lcx-text)!important}.server-ctx-menu button:hover{background:var(--lcx-card)!important}',
     '#lc-sys-menu{position:fixed;z-index:2147483000;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.35)}#lc-sys-menu button{background:transparent!important;color:#e5484d!important;border:0;padding:9px 16px;font-weight:700}',
@@ -1078,12 +1076,6 @@ window.promptTimedBan = function (uid, username) {
         b.style.setProperty('background', 'rgba(127,127,170,.25)', 'important'); b.style.setProperty('color', '#e7e9f0', 'important');
       }
     });
-    document.querySelectorAll('body > * , body > * > *').forEach(e => {
-      if (e.offsetHeight > innerHeight && getComputedStyle(e).position !== 'static' && e.querySelector('button') && !e.matches('#app-screen,#auth-screen,#sidebar,#chat-area')) {
-        const s = getComputedStyle(e);
-        if (s.borderTopLeftRadius !== '0px') { e.style.setProperty('max-height', '94%', 'important'); e.style.setProperty('overflow-y', 'auto', 'important'); }
-      }
-    });
   };
   document.addEventListener('click', () => { setTimeout(fix, 150); setTimeout(fix, 600); }, true);
 })();
@@ -1160,9 +1152,7 @@ window.promptTimedBan = function (uid, username) {
   const st = document.createElement('style');
   st.textContent = [
     '#groups-list>*,#groups-list>*:hover{transform:none!important;transition:none!important;animation:none!important}',
-    '.lc-default-av{background:var(--brand,#4f46e5)!important}',
-    '#my-avatar,#lc-dock-avatar{border-color:var(--brand,#4f46e5)!important}','#lc-dock-avatar.lc-default-av{background:var(--brand,#4f46e5)!important;box-shadow:none!important}',
-    '#lc-discord-settings .lc-classic-inside [onclick*="applyFavicon"]{background:var(--brand,#4f46e5)!important;color:#fff!important;border:0!important}',
+'#lc-discord-settings .lc-classic-inside [onclick*="applyFavicon"]{background:var(--brand,#4f46e5)!important;color:#fff!important;border:0!important}',
     '#lc-discord-settings .lc-showpw{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px;text-align:left;margin:10px 0!important;padding:0!important;text-transform:none!important}',
     '.lc-showpw input{width:16px!important;height:16px!important;min-width:16px;flex:0 0 16px;margin:0!important;padding:0!important}',
     '#lc-settings-body .lc-tile{background:var(--lcx-box)!important;border:0!important;border-radius:8px!important;padding:16px!important;box-sizing:border-box}',
@@ -1178,11 +1168,6 @@ window.promptTimedBan = function (uid, username) {
   document.head.appendChild(st);
 
   const paint = () => {
-    document.querySelectorAll('#my-avatar,#lc-dock-avatar,#lc-discord-settings [class*="avatar"],#friends-list [class*="avatar"],#groups-list .lc-server-list-icon').forEach(a => {
-      if (a.tagName === 'IMG' || a.querySelector('img') || a.children.length > 1) return;
-      const plain = !/url\(/.test(a.style.backgroundImage || '') && !/url\(/.test(a.style.background || '') && a.textContent.trim().length <= 2;
-      if (a.classList.contains('lc-default-av') !== plain) a.classList.toggle('lc-default-av', plain);
-    });
     const name = document.getElementById('lc-field-displayName');
     if (name) { let column = name.parentElement; if (column && column.parentElement && column.parentElement.id !== 'lc-settings-body' && !column.querySelector('textarea')) column = column.parentElement; if (column && column.id !== 'lc-settings-body') column.classList.add('lc-tile'); }
     document.querySelectorAll('#lc-settings-body h2,#lc-settings-body h3').forEach(h => { if (/server tag/i.test(h.textContent) && h.parentElement.id !== 'lc-settings-body') h.parentElement.classList.add('lc-tile'); });
@@ -1255,9 +1240,6 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     '#lc-user-card .lc-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#lc-user-card .lc-tools>*{display:flex;flex-wrap:wrap;gap:6px}#lc-user-card .lc-tools button{width:auto!important;margin:0!important}',
     '#app-screen#app-screen#app-screen .role-badge.owner{border:0!important;box-shadow:none!important;text-shadow:none!important;outline:0!important}',
     '#lc-settings-body#lc-settings-body .lc-classic-inside .set-section{font-size:18px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;background:transparent!important;color:var(--lcx-text)!important;padding:6px 0!important}',
-    '.lc-presence-dot.lc-sleep::after,.lc-presence-dot.lc-dnd::after{content:"";position:absolute;inset:0;margin:auto}',
-    '.lc-presence-dot.lc-sleep::after{width:8px;height:8px;background:' + moon + ' center/contain no-repeat}',
-    '.lc-presence-dot.lc-dnd::after{width:6px;height:2px;border-radius:2px;background:#fff}',
     light + ' #lc-settings-body{--lcx-box:#f2f3f5}',
     light + ' #lc-settings-body .lc-classic-inside .settings-scroll{background:#f2f3f5!important}',
     light + ' dialog,' + light + ' dialog[open]{background:#e9edf5!important}',
@@ -1288,7 +1270,6 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
   st.textContent = [
     '#sidebar,#sidebar *,#lc-members-panel,#lc-members-panel *,#lc-grade-side,#lc-grade-side *{scrollbar-width:none!important}',
     '#sidebar::-webkit-scrollbar,#sidebar ::-webkit-scrollbar,#lc-members-panel::-webkit-scrollbar,#lc-members-panel ::-webkit-scrollbar,#lc-grade-side::-webkit-scrollbar,#lc-grade-side ::-webkit-scrollbar{display:none!important;width:0!important}',
-    '#app-screen#app-screen .lc-presence-dot.lc-sleep::after{content:' + moon + ';background:none!important;width:auto;height:auto;font-size:8px;line-height:1;display:flex;align-items:center;justify-content:center}',
     '#chat-header #lc-server-header-tag{height:36px!important;min-width:36px!important;box-sizing:border-box;border-radius:999px!important;padding:0 12px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:none!important;outline:0!important}',
     '#chat-header #lc-server-header-tag.hidden{display:none!important}',
     '#chat-header #lc-server-header-tag.lc-tag-adopted{background:var(--lcx-call,rgba(127,127,170,.2))!important;border:1px solid var(--lcx-call-line,transparent)!important;color:var(--lcx-text)!important}',
@@ -1391,8 +1372,6 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
   const dot = '#app-screen#app-screen#app-screen .lc-presence-dot';
   const look = { online: ['#34d399', '52,211,153'], idle: ['#f5b301', '245,179,1'], dnd: ['#ef4444', '239,68,68'], sleep: ['#8b5cf6', '139,92,246'], offline: ['#7a8699', '122,134,153'] };
   st.textContent = [
-    dot + '{width:11px!important;height:11px!important;border:0!important}',
-    ...Object.entries(look).map(([n, [c, rgb]]) => dot + '.lc-' + n + '{background-color:' + c + '!important;box-shadow:0 0 0 3px rgba(' + rgb + ',.25)!important}'),
     '#lc-all-text{background:var(--lcx-field,#232735)!important;color:var(--lcx-text,#e7e9f0)!important;border:1px solid var(--lcx-line,#3a3f55)!important;border-radius:8px;padding:10px;font:inherit}',
     '#admin-modal#admin-modal{align-items:flex-start!important;justify-content:center}',
     '#admin-modal#admin-modal .choice-card{margin:12px auto!important;align-self:flex-start!important;min-height:calc(100% - 24px)}',
@@ -1420,42 +1399,51 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     };
   }
 
-  // The typing bar reaches right up to the member list.
-  setInterval(() => {
-    const panel = document.getElementById('lc-members-panel'), bar = document.getElementById('chat-input-area');
-    if (!bar || innerWidth < 769) return;
-    const width = panel && panel.offsetWidth ? panel.offsetWidth + 'px' : '';
-    if (bar.dataset.lcGap !== width) { bar.dataset.lcGap = width; width ? bar.style.setProperty('margin-right', width, 'important') : bar.style.removeProperty('margin-right'); }
-  }, 300);
+  const touch = document.createElement('style');
+  touch.textContent = '@media(min-width:769px){#chat-area.lc-show-members #chat-input-area{margin-right:232px!important}}@media(min-width:769px) and (max-width:1100px){#chat-area.lc-show-members #chat-input-area{margin-right:194px!important}}';
+  document.head.appendChild(touch);
 })();
 
-// ----- Top bar and bottom bars: same height, same colour, bottom joined up -----
+// ----- Default pictures in the theme colour, steady windows, tags, AI returns to where you were -----
 (function () {
   const st = document.createElement('style');
-  st.textContent = '@media(min-width:769px){'
-    + '#app-screen#app-screen :is(#chat-header,#chat-input-area,#lc-account-dock){height:58px!important;min-height:58px!important;max-height:58px!important;box-sizing:border-box!important;background:var(--lcx-bar,#141721)!important}'
-    + '#app-screen#app-screen #chat-header{padding-top:0!important;padding-bottom:0!important;align-items:center;border-bottom:1px solid var(--lcx-bar-line,#23283a)!important}'
-    + '#app-screen#app-screen :is(#chat-input-area,#lc-account-dock){padding-top:0!important;padding-bottom:0!important;align-items:center!important;margin-top:0!important;margin-bottom:0!important;border:0!important;border-top:1px solid var(--lcx-bar-line,#23283a)!important;box-shadow:none!important;border-radius:0!important}'
-    + '#app-screen#app-screen #sidebar{border-right:0!important;position:relative}'
-    + '#app-screen#app-screen #sidebar::after{content:"";position:absolute;top:0;right:0;bottom:58px;width:1px;background:var(--lcx-bar-line,#23283a);pointer-events:none}'
-    + '}';
+  st.textContent = [
+    ':is(#my-avatar,#lc-dock-avatar,.list-avatar,.lc-member-avatar):not([style*="url("]){background:var(--brand,#4f46e5)!important;color:#fff!important}',
+    ':is(#my-avatar,#lc-dock-avatar,.list-avatar,.lc-member-avatar)[style*="url("]{background-size:cover!important;background-position:center!important}',
+    '#my-avatar{display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;box-shadow:none!important;outline:0!important;font-size:19px!important;line-height:1!important;padding:0!important;font-weight:800}',
+    '#app-screen .status-dot.lc-member-status{position:absolute!important;right:-1px;bottom:-1px;margin:0!important}',
+    '#app-screen#app-screen .role-badge.admin{background:#dc2626!important;background-image:none!important;color:#fff!important;border:0!important}',
+    '#app-screen#app-screen .role-badge.owner{background:#d5a12b!important;background-image:none!important;color:#fff!important}',
+    '#lc-settings-close,.lc-x,button.lc-x{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important;text-indent:0!important}',
+    '.lc-audio-settings .lc-audio-row button{flex:0 0 170px!important;width:170px!important;box-sizing:border-box}.lc-audio-settings .lc-audio-row select{flex:1 1 0!important;min-width:0}',
+    '#admin-modal#admin-modal{overflow-y:scroll!important}',
+    '#admin-calls>*:nth-child(n+51){display:none!important}',
+    '.modal-overlay:has(.settings-tabbar){align-items:flex-start!important}.modal-overlay:has(.settings-tabbar)>*{margin-top:5vh!important}',
+    '.settings-tabbar button.active{background:var(--brand,#4f46e5)!important;color:#fff!important}',
+    '.modal-overlay:has(#lc-avatar-picker-status){overflow-y:auto!important;align-items:flex-start!important}',
+    '.modal-overlay:has(#lc-avatar-picker-status) *{max-height:none!important}.modal-overlay:has(#lc-avatar-picker-status) div{overflow:visible!important}',
+    '#lc-settings-body#lc-settings-body{width:660px!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}'
+  ].join('\n');
   document.head.appendChild(st);
-  // The bar colour is whatever the top bar uses in the theme that is on.
-  const paint = () => {
-    const root = document.documentElement.style, body = document.body.className;
-    const light = !/\bdark\b|theme-(rose|slate)/.test(body);
-    const head = document.getElementById('chat-header'); if (!head) return;
-    const probe = head.style.getPropertyValue('background'); head.style.removeProperty('background');
-    root.removeProperty('--lcx-bar');
-    st.disabled = true;
-    const c = getComputedStyle(head);
-    let colour = c.backgroundColor, line = c.borderBottomColor;
-    st.disabled = false;
-    if (probe) head.style.setProperty('background', probe);
-    if (/rgba\(.*, 0\)|transparent/.test(colour)) colour = light ? '#e2eaf3' : '#141721';
-    colour = colour.replace(/^rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)$/, 'rgb($1,$2,$3)');   // solid, so both ends match
-    root.setProperty('--lcx-bar', colour); root.setProperty('--lcx-bar-line', line);
-  };
-  new MutationObserver(() => setTimeout(paint, 50)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  setTimeout(paint, 300); setTimeout(paint, 2500);
+
+  // AI opened from Settings brings you back to Apps & Connections; from a pinned widget it just closes.
+  const ai = document.getElementById('ai-workspace');
+  let back = false;
+  document.addEventListener('click', e => { if (e.target.closest('#lc-discord-settings') && /AI/.test((e.target.closest('button') || {}).textContent || '')) back = true; }, true);
+  if (ai) new MutationObserver(() => {
+    if (back && ai.classList.contains('hidden')) { back = false; window.livechatOpenSettings?.('apps'); }
+  }).observe(ai, { attributes: true, attributeFilter: ['class'] });
+
+  // Gear icon next to "Settings" in the welcome tour.
+  new MutationObserver(() => {
+    const title = document.querySelector('#lc-welcome-tour .lc-tour-card h2, #lc-welcome-tour h2');
+    if (title && /Settings/.test(title.textContent) && !title.querySelector('svg') && window.LC_GEAR) title.insertAdjacentHTML('beforeend', ' ' + window.LC_GEAR);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+// ----- Email code window covers the whole screen and sits in the middle -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#livechat-email-modal#livechat-email-modal{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important}';
+  document.head.appendChild(st);
 })();
