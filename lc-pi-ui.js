@@ -678,7 +678,7 @@ window.promptTimedBan = function (uid, username) {
       const known = read('lc-server-names', {});
       ids.forEach(g => { const n = (myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name); if (n) known[g] = n; });
       write('lc-server-names', known);
-      const name = g => String((serverData[g] && serverData[g].name) || known[g] || '').trim().toLowerCase();
+      const name = g => String((serverData[g] && serverData[g].name) || known[g] || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase();   // emoji and symbols at the start do not count
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
@@ -694,6 +694,7 @@ window.promptTimedBan = function (uid, username) {
     });
     document.addEventListener('pointermove', e => {
       if (!drag) return;
+      if (!(e.buttons & 1)) return drop();   // the mouse button is not held, so this is not a drag
       if (!drag.moving) {
         if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
         const r = drag.row.getBoundingClientRect(), zoom = r.width / drag.row.offsetWidth || 1;
@@ -703,7 +704,7 @@ window.promptTimedBan = function (uid, username) {
         list.appendChild(copy);
         const holder = copy;
         Object.assign(drag, { moving: true, copy, holder, zoom, dx: drag.x - r.left, dy: drag.y - r.top });
-        drag.row.classList.add('lc-drop-slot'); pick.value = 'custom'; write('lc-server-sort2', 'custom');
+        drag.row.classList.add('lc-drop-slot'); drag.was = rows().map(r => r.dataset.gid).join();
       }
       e.preventDefault();
       const place = () => {
@@ -721,7 +722,8 @@ window.promptTimedBan = function (uid, username) {
       const d = drag; drag = null;
       if (!d.moving) return;
       d.holder.remove(); d.row.classList.remove('lc-drop-slot');
-      write('lc-server-order', rows().map(r => r.dataset.gid));
+      // only a real change of position switches you to Custom order
+      if (rows().map(r => r.dataset.gid).join() !== d.was) { write('lc-server-order', rows().map(r => r.dataset.gid)); pick.value = 'custom'; write('lc-server-sort2', 'custom'); }
       const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', stop, true); setTimeout(() => window.removeEventListener('click', stop, true), 0);
       apply();
