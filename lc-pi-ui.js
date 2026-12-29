@@ -684,7 +684,14 @@ window.promptTimedBan = function (uid, username) {
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
       return [...ids].sort(by[mode]);
     };
-    const apply = () => { if (!(drag && drag.moving)) renderGroupsList(); };
+    const apply = () => { if (!(drag && drag.moving)) { delete list.dataset.lcSig; renderGroupsList(); } };   // same full rebuild a drag does
+    // Do that rebuild once by itself after your servers have loaded, and again if anything else reorders them.
+    let settled = '';
+    setInterval(() => {
+      if (drag || !rows().length || !window.lcOrderServers) return;
+      const shown = rows().map(r => r.dataset.gid), wanted = window.lcOrderServers(shown);
+      if (settled !== shown.slice().sort().join() || wanted.join() !== shown.join()) { settled = shown.slice().sort().join(); apply(); }
+    }, 1000);
     pick.onchange = () => { write('lc-server-sort2', pick.value); apply(); };
     list.addEventListener('dragstart', e => e.preventDefault(), true);
     list.addEventListener('pointerdown', e => {

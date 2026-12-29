@@ -11525,7 +11525,8 @@ startGroupBackgroundListener(groupId);
 }
 
 const signature = list.innerHTML;
-if (realList.dataset.lcSig !== signature || !realList.querySelector('[data-gid]')) { realList.dataset.lcSig = signature; realList.replaceChildren(...list.children); }
+const orderOf = el => [...el.children].map(c => c.dataset.gid || '').join();
+if (realList.dataset.lcSig !== signature || orderOf(realList) !== orderOf(list)) { realList.dataset.lcSig = signature; realList.replaceChildren(...list.children); }
 window.lcPlus?.decorateServerList();
 
 window.lcPlus?.refreshTagControls();
