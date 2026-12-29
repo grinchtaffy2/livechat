@@ -4333,7 +4333,7 @@ if (theme !== 'light' && theme !== 'dark') document.body.classList.add('theme-' 
 
 <div id="preset-avatar-grid" class="preset-grid"></div>
 
-<div style="text-align:left;margin:12px 0 8px"><strong>Previous profile pictures</strong><div style="font-size:11px;opacity:.8">Your last 6 pictures, saved privately to your account.</div></div>
+<div style="text-align:left;margin:12px 0 8px"><strong>Previous profile pictures</strong><div style="font-size:11px;opacity:.8">Your last 5 pictures, saved privately to your account.</div></div>
 
 <div id="lc-avatar-history-grid" class="preset-grid"></div>
 
@@ -11422,12 +11422,9 @@ showToast('Role deleted');
 }
 
 function renderGroupsList() {
-
-const list = document.getElementById('groups-list');
-
-if(!list) return;
-
-list.innerHTML = '';
+const realList = document.getElementById('groups-list');
+if(!realList) return;
+const list = document.createElement('div');
 
 const filter = (((document.getElementById('sidebar-search') || {}).value) || '').trim().toLowerCase();
 
@@ -11527,6 +11524,8 @@ startGroupBackgroundListener(groupId);
 
 }
 
+const signature = list.innerHTML;
+if (realList.dataset.lcSig !== signature || !realList.querySelector('[data-gid]')) { realList.dataset.lcSig = signature; realList.replaceChildren(...list.children); }
 window.lcPlus?.decorateServerList();
 
 window.lcPlus?.refreshTagControls();
@@ -13637,7 +13636,12 @@ if (gcState || currentCall || callStartPending || callAnswerClaimPending) { show
 
 const stillHere=()=>currentUser?.uid===uid && !impersonating && currentChatData?.isGroup && currentChatData.groupId===groupId;
 
-callStartPending=true; updateServerCallBar();
+callStartPending=true;
+// Ask for the microphone first, so a refusal never flashes the call bar.
+try { (await navigator.mediaDevices.getUserMedia({audio:true, video:type==='video'})).getTracks().forEach(t=>t.stop()); }
+catch (e) { callStartPending=false; showToast('Microphone or camera permission was denied, so the call did not start.'); return; }
+if (!stillHere()) { callStartPending=false; return; }
+updateServerCallBar();
 
 const callId='gc_'+Date.now()+'_'+Math.random().toString(36).slice(2), sessionId=gcSessionId();
 
@@ -39853,6 +39857,7 @@ chip.append(dot,create('span','',role.name));section.append(title,chip);details.
 window.lcRefreshPublicServerRole=gid=>{const ctx=lcProfileActionContext;if(ctx?.gid===gid)lcPaintProfileServerRole(ctx);};
 
 function openPublicProfile(uid,name,gid=null){
+try{ if(uid && typeof watchPresenceSession==='function') watchPresenceSession(uid); }catch(e){}
 
 if(!pass()||!uid)return;
 
@@ -46423,9 +46428,9 @@ return [
 
 {title:'Your sidebar',desc:'This highlighted spot is where your widget shortcuts appear when you add them in Settings → Apps & Connections.',target:'#lc-classic-widgets',fallback:'#lc-tour-widget-placeholder',button:'Settings',open:()=>window.livechatCloseSettings?.()},
 
-{title:'Settings',desc:'Use the gear near your profile to open Settings.',target:'#lc-dock-settings',fallback:'#app-settings-btn',button:'More settings',open:()=>window.livechatOpenSettings?.('account')},
+{title:'Settings',desc:'Use the gear near your profile to open Settings.',target:'#lc-dock-settings',fallback:'#app-settings-btn',button:'More settings',open:()=>window.livechatCloseSettings?.()},
 
-{title:'Classic Settings',desc:'Classic Settings has more options for sounds, calls, widgets and more. You find it in Settings, at the bottom of the menu.',target:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{if(typeof appPrefs!=='undefined'&&appPrefs.classicSettingsShortcutHidden===true)window.livechatOpenSettings?.('advanced');else window.livechatCloseSettings?.();}},
+{title:'Classic Settings',desc:'Classic Settings has more options for sounds, calls, widgets and more. You find it in Settings, at the bottom of the menu.',target:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{window.livechatOpenSettings?.('account');setTimeout(()=>document.querySelector('#lc-settings-menu button[data-lc-tab="advanced"]')?.scrollIntoView({block:'nearest'}),50);if(false&&typeof appPrefs!=='undefined'&&appPrefs.classicSettingsShortcutHidden===true)window.livechatOpenSettings?.('advanced');else window.livechatCloseSettings?.();}},
 
 {title:'Apps & Connections',desc:'Use this tab to find AI, YouTube, and optional widgets.',target:'#lc-settings-menu button[data-lc-tab="apps"]',button:'Show apps',open:()=>window.livechatOpenSettings?.('account')},
 

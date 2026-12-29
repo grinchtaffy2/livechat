@@ -753,7 +753,6 @@ window.promptTimedBan = function (uid, username) {
   const st = document.createElement('style');
   st.textContent = '#sidebar#sidebar button:is(.action-btn,[class*="filter"],[onclick*="FriendRequest"],[onclick*="Filter"]),#chat-input-area .action-btn{background:var(--brand,#4f46e5)!important;color:#fff!important}'
     + '#sidebar#sidebar button[class*="filter"]:not(.active){background:rgba(79,70,229,.25)!important;color:inherit!important}'
-    + ':is(.my-avatar,#lc-account-dock [class*="av"],#friends-list [class*="av"],#messages [class*="av"]):not(img):not(:has(img)){background-color:var(--brand,#4f46e5)}'
     + '#lc-server-sort,#lc-discover-search{width:100%;box-sizing:border-box;margin:6px 0}';
   document.head.appendChild(st);
 
@@ -844,8 +843,7 @@ window.promptTimedBan = function (uid, username) {
     '#lc-owner-row{display:flex;gap:8px;justify-content:center;margin-top:8px}',
     '#lc-owner-row#lc-owner-row>button:not(.hidden){width:auto!important;height:30px!important;flex:0 0 auto!important;padding:0 12px!important;font-size:12px!important;font-weight:700;color:#fff!important;border:0;border-radius:8px;display:inline-flex!important;align-items:center;gap:6px}',
     '#lc-owner-row #admin-servers-btn{background:#d97706!important}#lc-owner-row #admin-hub-btn{background:#dc2626!important}',
-    '#my-avatar,#groups-list img,#groups-list [class*="icon"],#groups-list [class*="avatar"],#groups-list [class*="-av"]{border-radius:50%!important}',
-    '#my-avatar{background-size:cover;background-position:center;overflow:hidden}',
+    '#groups-list img,#groups-list [class*="icon"],#groups-list [class*="avatar"],#groups-list [class*="-av"]{border-radius:50%!important}',
     '#sidebar#sidebar #lc-server-sort{background:var(--lc-field,#282d45)!important;color:#e7e9f0!important;border:1px solid #3a3f55!important;border-radius:10px;padding:8px 10px}',
     'body:not(.dark) #sidebar#sidebar #lc-server-sort{background:#f5f8fd!important;color:#1c2030!important;border-color:#c4cfe0!important}',
     '#groups-list .lc-drop-slot{background:rgba(127,127,160,.25)!important;border:1px dashed rgba(127,127,160,.6)!important;border-radius:10px;box-shadow:none!important}',
@@ -1055,11 +1053,11 @@ window.promptTimedBan = function (uid, username) {
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    'dialog,dialog[open]{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
-    'dialog :is(h1,h2,h3,h4,p,label,span,strong,small,legend){color:var(--lcx-text)!important}',
-    'dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--lcx-field)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:8px!important;padding:8px 10px!important;margin:4px 0;box-sizing:border-box}',
-    'dialog :is(div,section,fieldset,article){background-color:transparent!important;border-color:var(--lcx-line)!important}',
-    'dialog button{margin:4px 8px 4px 0!important}'
+    'dialog:not(#lc-centered-announcement),dialog:not(#lc-centered-announcement)[open]{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
+    'dialog:not(#lc-centered-announcement) :is(h1,h2,h3,h4,p,label,span,strong,small,legend){color:var(--lcx-text)!important}',
+    'dialog:not(#lc-centered-announcement) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--lcx-field)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:8px!important;padding:8px 10px!important;margin:4px 0;box-sizing:border-box}',
+    'dialog:not(#lc-centered-announcement) :is(div,section,fieldset,article){background-color:transparent!important;border-color:var(--lcx-line)!important}',
+    'dialog:not(#lc-centered-announcement) button{margin:4px 8px 4px 0!important}'
   ].join('\n');
   document.head.appendChild(st);
 })();
@@ -1070,7 +1068,7 @@ window.promptTimedBan = function (uid, username) {
     if (/[?&]safe\b/.test(location.search)) return;
     const dark = document.body.classList.contains('dark') || /theme-(rose|slate)/.test(document.body.className);
     document.querySelectorAll('button').forEach(b => {
-      if (!dark || !b.offsetWidth || b.closest('#messages,#lc-discord-settings,#app-settings-modal')) return;
+      if (!dark || !b.offsetWidth || b.closest('#messages,#lc-discord-settings,#app-settings-modal,#lc-centered-announcement,#livechat-email-modal')) return;
       const c = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number);
       if (c.length >= 3 && c[0] > 215 && c[1] > 215 && c[2] > 215 && (c[3] === undefined || c[3] > 0.6)) {
         b.style.setProperty('background', 'rgba(127,127,170,.25)', 'important'); b.style.setProperty('color', '#e7e9f0', 'important');
@@ -1126,7 +1124,7 @@ window.promptTimedBan = function (uid, username) {
     '#groups-list .server-gear,#groups-list .server-gear:hover{background:transparent!important;border:0!important;box-shadow:none!important}',
     '#sidebar input[placeholder^="Search servers"]{display:none!important}',
     // every box lights up the same way as "Search friends & servers"
-    '#sidebar#sidebar :is(input[type=text],select):focus,dialog :is(input,textarea,select):focus,#lc-discord-settings :is(input[type=text],input[type=password],textarea,select):focus{outline:0!important;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(99,102,241,.3)!important}',
+    '#sidebar#sidebar :is(input[type=text],select):focus,dialog:not(#lc-centered-announcement) :is(input,textarea,select):focus,#lc-discord-settings :is(input[type=text],input[type=password],textarea,select):focus{outline:0!important;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(99,102,241,.3)!important}',
     'body:not(.dark):not(.theme-rose):not(.theme-slate) :is(#sidebar#sidebar,#lc-discord-settings,dialog) :is(input[type=text],input[type=password],textarea,select):focus{border-color:#7871dc!important;box-shadow:0 0 0 3px #b8c9f1!important}',
     '#groups-list .lc-drop-slot,#groups-list .lc-drop-slot:hover{background:rgba(127,127,160,.35)!important;border-color:transparent!important;background-image:none!important}',
     '#groups-list .lc-drop-slot>*{visibility:hidden}',
@@ -1242,15 +1240,15 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     '#lc-settings-body#lc-settings-body .lc-classic-inside .set-section{font-size:18px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;background:transparent!important;color:var(--lcx-text)!important;padding:6px 0!important}',
     light + ' #lc-settings-body{--lcx-box:#f2f3f5}',
     light + ' #lc-settings-body .lc-classic-inside .settings-scroll{background:#f2f3f5!important}',
-    light + ' dialog,' + light + ' dialog[open]{background:#e9edf5!important}',
+    light + ' dialog:not(#lc-centered-announcement),' + light + ' dialog:not(#lc-centered-announcement)[open]{background:#e9edf5!important}',
     '.server-ctx-menu{background:var(--lcx-menu)!important}.server-ctx-menu button{background:transparent!important}',
     'button.lc-x{position:absolute!important;top:10px;right:10px;width:30px!important;height:30px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:0!important;font-size:18px!important;line-height:1!important}'
   ].join('\n');
   document.head.appendChild(st);
-  document.addEventListener('click', () => setTimeout(() => document.querySelectorAll('dialog[open] button').forEach(b => {
+  document.addEventListener('click', () => setTimeout(() => document.querySelectorAll('dialog:not(#lc-centered-announcement)[open] button').forEach(b => {
     if (b.textContent.trim() !== 'Close') return;
     b.textContent = '\u00d7'; b.classList.add('lc-x'); b.setAttribute('aria-label', 'Close');
-    const d = b.closest('dialog'); if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
+    const d = b.closest('dialog:not(#lc-centered-announcement)'); if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
   }), 120), true);
 })();
 
@@ -1340,8 +1338,8 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     light + ' .games-card :is(header,div,li){background-color:transparent!important;border-color:#dfe3ec!important;color:#1c2030!important}',
     light + ' .games-card :is(h2,h3,h4,p,span,label,strong,small){color:#1c2030!important}',
     light + ' .games-card :is(input,select,textarea){background:#fff!important;color:#1c2030!important;border:1px solid #c7cfde!important}',
-    'dialog button,.games-card button{transition:filter .15s ease,background-color .15s ease!important}',
-    'dialog button:hover,.games-card button:hover{filter:brightness(1.18) saturate(1.05)!important}'
+    'dialog:not(#lc-centered-announcement) button,.games-card button{transition:filter .15s ease,background-color .15s ease!important}',
+    'dialog:not(#lc-centered-announcement) button:hover,.games-card button:hover{filter:brightness(1.18) saturate(1.05)!important}'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -1408,9 +1406,6 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    ':is(#my-avatar,#lc-dock-avatar,.list-avatar,.lc-member-avatar):not([style*="url("]){background:var(--brand,#4f46e5)!important;color:#fff!important}',
-    ':is(#my-avatar,#lc-dock-avatar,.list-avatar,.lc-member-avatar)[style*="url("]{background-size:cover!important;background-position:center!important}',
-    '#my-avatar{display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;box-shadow:none!important;outline:0!important;font-size:19px!important;line-height:1!important;padding:0!important;font-weight:800}',
     '#app-screen .status-dot.lc-member-status{position:absolute!important;right:-1px;bottom:-1px;margin:0!important}',
     '#app-screen#app-screen .role-badge.admin{background:#dc2626!important;background-image:none!important;color:#fff!important;border:0!important}',
     '#app-screen#app-screen .role-badge.owner{background:#d5a12b!important;background-image:none!important;color:#fff!important}',
@@ -1421,8 +1416,7 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
     '.modal-overlay:has(.settings-tabbar){align-items:flex-start!important}.modal-overlay:has(.settings-tabbar)>*{margin-top:5vh!important}',
     '.settings-tabbar button.active{background:var(--brand,#4f46e5)!important;color:#fff!important}',
     '.modal-overlay:has(#lc-avatar-picker-status){overflow-y:auto!important;align-items:flex-start!important}',
-    '.modal-overlay:has(#lc-avatar-picker-status) *{max-height:none!important}.modal-overlay:has(#lc-avatar-picker-status) div{overflow:visible!important}',
-    '#lc-settings-body#lc-settings-body{width:660px!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}'
+    '.modal-overlay:has(#lc-avatar-picker-status) *{max-height:none!important}.modal-overlay:has(#lc-avatar-picker-status) div{overflow:visible!important}'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -1445,5 +1439,21 @@ window.LC_GEAR = document.querySelector('#lc-dock-settings svg')?.outerHTML.repl
 (function () {
   const st = document.createElement('style');
   st.textContent = '#livechat-email-modal#livechat-email-modal{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important}';
+  document.head.appendChild(st);
+})();
+
+// ----- Owner and admin tags coloured everywhere, including server settings -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = 'html body .role-badge.role-badge.admin{background:#dc2626!important;background-image:none!important;color:#fff!important;border:0!important}'
+    + 'html body .role-badge.role-badge.owner{background:#d5a12b!important;background-image:none!important;color:#fff!important;border:0!important}';
+  document.head.appendChild(st);
+})();
+
+// ----- The LiveChat announcement keeps its original blurred background -----
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#livechat-email-modal#livechat-email-modal>*{border-color:var(--lcx-line)!important;outline:0!important}'
+    + '#lc-centered-announcement#lc-centered-announcement::backdrop{-webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important}';
   document.head.appendChild(st);
 })();
