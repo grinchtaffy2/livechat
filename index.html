@@ -10694,12 +10694,11 @@ menu.prepend(callButton);
 
 menu.classList.remove('hidden');
 
-const mw = 220, mh = menu.offsetHeight || 220;
-
-menu.style.left = Math.min(x, window.innerWidth - mw) + 'px';
-
-menu.style.top = Math.min(y, window.innerHeight - mh) + 'px';
-
+// Keep the whole menu on screen, scrolling inside it if the screen is short.
+menu.style.maxHeight = (window.innerHeight - 16) + 'px';
+menu.style.overflowY = 'auto';
+menu.style.left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
 }
 
 function hideFriendContextMenu() { const m = document.getElementById('friend-ctx-menu'); if (m) m.classList.add('hidden'); }
@@ -49383,6 +49382,14 @@ body{--lc-r-sadmin:#c81e54;--lc-r-sowner:#4c1d95;--lc-r-gadmin:#b91c1c;--lc-r-go
 </style>
 <style id="lc-profile-fix">
 #lc-public-profile-modal .lc-profile-preview,#lc-settings-body .lc-profile-preview{background-color:#15161b!important;opacity:1!important}
+</style>
+<style id="lc-menu-and-gold-fix">
+body.dark .ctx-menu{background:#232733!important;color:#f4f5f8!important;border:1px solid #5b6275!important}
+body.dark .ctx-menu button{color:#f4f5f8!important;background:transparent!important}
+body.dark .ctx-menu button:hover{background:#3a4154!important}
+body.dark .ctx-menu button.danger{color:#ff9b9b!important}
+body.dark .ctx-menu .ctx-sep{background:#5b6275!important}
+html body #app-screen#app-screen#app-screen#app-screen#app-screen .role-badge.owner,html body #app-screen#app-screen#app-screen#app-screen#app-screen .role-badge.lc-role-site-owner,html body #groups-list#groups-list#groups-list .role-badge.owner,html body .role-badge.role-badge.role-badge.owner,html body .role-badge.role-badge.role-badge.lc-role-site-owner{background:#facc15!important;background-image:none!important;color:#422006!important}
 </style>
 </body>
 
