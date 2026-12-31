@@ -680,10 +680,13 @@ window.promptTimedBan = function (uid, username) {
     window.lcOrderServers = ids => {
       const order = read('lc-server-order', []), mode = pick.value;
       const known = read('lc-server-names', {});
-      ids.forEach(g => { const n = (myGroupsData[g] || {}).name || (serverData[g] && serverData[g].name); if (n) known[g] = n; });
+      ids.forEach(g => { const n = (serverData[g] && serverData[g].name) || known[g] || (myGroupsData[g] || {}).name; if (n) known[g] = n; });   // the real name, remembered for next time
       write('lc-server-names', known);
       const name = g => String((serverData[g] && serverData[g].name) || known[g] || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase();   // emoji and symbols at the start do not count
-      const size = g => Object.keys((serverData[g] || {}).members || {}).length;
+      const sizes = read('lc-server-sizes', {});
+      ids.forEach(g => { const c = Object.keys((serverData[g] || {}).members || {}).length; if (c) sizes[g] = c; });
+      write('lc-server-sizes', sizes);
+      const size = g => sizes[g] || 0;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), za: (a, b) => name(b).localeCompare(name(a)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
       // Once sorted, stay put until you add or leave a server, drag one, or change the sort.
