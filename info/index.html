@@ -52,7 +52,7 @@
     .back-app { display: block; text-align: center; background-color: var(--accent); color: #ffffff; text-decoration: none; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; }
     .back-app:hover { background-color: var(--accent-hover); }
 
-    main.content { margin-left: 260px; flex: 1; padding: 40px 32px 80px; max-width: 920px; }
+    main.content { margin-left: 260px; flex: 1; padding: 40px 48px 80px; width: calc(100% - 260px); }
     .page-header { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
     .page-header h1 { font-size: 1.85rem; font-weight: 700; color: #ffffff; margin-bottom: 6px; }
     .page-header p { color: var(--muted); font-size: 0.95rem; }
@@ -65,8 +65,8 @@
     ul { padding-left: 20px; margin-bottom: 14px; }
 
     .callout { background-color: #131620; border-left: 3px solid var(--accent); padding: 14px 16px; border-radius: 6px; margin: 16px 0; font-size: 0.92rem; color: var(--muted); }
-    .tester-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
-    .tester-card { background-color: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+    .tester-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .tester-card { background-color: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
     .tester-name { font-weight: 600; font-size: 0.94rem; color: #ffffff; }
     .tester-role { font-size: 0.8rem; color: var(--muted); }
 
@@ -91,7 +91,7 @@
       .brand-sub, .nav-label { display: none; }
       nav.doc-nav { flex-direction: row; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
       nav.doc-nav a { padding: 6px 10px; font-size: 0.84rem; }
-      main.content { margin-left: 0; padding: 24px 16px 60px; }
+      main.content { margin-left: 0; width: 100%; padding: 24px 16px 60px; }
     }
   </style>
 </head>
@@ -116,28 +116,28 @@
   <main class="content">
     <div class="page-header">
       <h1>Rules, Privacy, Credits &amp; Support</h1>
-      <p>Everything you need to know about how Grinchtaffy LiveChat works, how your data is handled, and how to reach out. Last updated December 30, 2026.</p>
+      <p>I made this page for legal reasons. It has everything you need. Last updated January 1, 2027.</p>
     </div>
 
     <section id="rules-terms">
       <h2>Rules &amp; Terms of Use</h2>
-      <p>The main rule on Grinchtaffy LiveChat is simple: you are free to chat, create servers, call friends, and hang out however you want, as long as you do not ruin the experience for other people or break the law.</p>
+      <p>Rules are simple on Grinchtaffy LiveChat: you can do whatever, as long as you do not ruin the experience for other people or break the law.</p>
 
-      <h3>What Crosses the Line</h3>
-      <p>You can use the site freely, but your account or device will be muted or banned if you use LiveChat to make things worse for others. That includes:</p>
+      <h3>What Could Get You Banned</h3>
+      <p>You can use the site freely, but your account or device will be muted or banned if you use LiveChat to make things worse for others. This includes:</p>
       <ul>
-        <li>Flooding chats, spamming messages, or abusing calls and site tools to annoy people.</li>
+        <li>Spamming messages, abusing tools, and annoying others.</li>
         <li>Harassing, threatening, or sharing someone else's personal information without their permission.</li>
         <li>Posting explicit, violent, illegal, or harmful content anywhere on the site.</li>
-        <li>Making alternate accounts or switching devices to get around a mute or ban.</li>
-        <li>Trying to break, overload, or exploit the website or its servers.</li>
+        <li>Ban evading.</li>
+        <li>Trying to break, ruin, or exploit the website or its servers.</li>
       </ul>
 
       <h3>Your Account &amp; Content</h3>
       <p>You are responsible for keeping your password safe and for anything sent from your account. If you sign up using a school email address, remember that your school's own technology rules still apply whenever you are on their network or devices.</p>
 
       <h3>Moderation &amp; Availability</h3>
-      <p>To keep the site running smoothly for everyone, the site owner and admins can delete messages, remove servers or games, and mute or ban accounts whenever necessary. Because LiveChat is an independent project, features like calls, video playback, or chat history may be updated, paused, or reset from time to time.</p>
+      <p>The site owner and admins can delete messages, remove servers or games, and mute or ban accounts whenever necessary. Because LiveChat is an independent project, features like calls, video playback, or chat history may be updated, paused, or reset from time to time.</p>
     </section>
 
     <section id="privacy">
@@ -148,8 +148,7 @@
       <ul>
         <li><strong>Account Info:</strong> Your username, encrypted password, optional recovery or school email, custom status, and your last five saved profile pictures.</li>
         <li><strong>Chats &amp; Uploads:</strong> Messages, reactions, polls, uploaded images, and shared games so you and your friends can see them across devices.</li>
-        <li><strong>Anti-Abuse Checks:</strong> Basic browser and device identifiers used strictly to stop banned users from evading bans with alt accounts.</li>
-        <li><strong>Optional Call Recording:</strong> Voice and video calls are never recorded unless you explicitly turn on consent in your settings and recording is enabled on the site.</li>
+        <li><strong>Admin Tools:</strong> Basic browser and device identifiers used strictly to stop banned users from evading bans with alt accounts.</li>
         <li><strong>Synced Preferences:</strong> If you link YouTube or save your own API key, it is stored securely for your account only. Your Google password is never stored here.</li>
       </ul>
 
@@ -157,50 +156,49 @@
       <p>Things like your color theme, text size, custom keyboard shortcuts, and local App Lock PINs are saved directly in your browser so they load fast and work even when your connection drops.</p>
 
       <h3>No Ads &amp; Full Control</h3>
-      <p>Your information is never sold to anyone, and there are no third-party ads on LiveChat. If you ever want your account, messages, or saved profile pictures permanently deleted, just email <a href="mailto:grinchtaffytwo@gmail.com" style="color: #8ea1ff;">grinchtaffytwo@gmail.com</a> from your account email.</p>
+      <p>Your information is never sold to anyone, and Grinchtaffy LiveChat is ad-free. If you ever want your account deleted, just reach out through the Support section below or email <a href="mailto:grinchtaffytwo@gmail.com" style="color: #8ea1ff;">grinchtaffytwo@gmail.com</a> from your account email.</p>
     </section>
 
     <section id="about-credits">
-      <h2>About Grinchtaffy &amp; Credits</h2>
+      <h2>About Grinchtaffytwo &amp; Credits</h2>
 
       <h3>The Story</h3>
-      <p>Aditya isn't the owner anymore. After the old version went down, I rebuilt Grinchtaffy from the ground up and spent over 60 hours fixing bugs, cleaning up the design, and adding the features people actually asked for. Right now the goal is simple: make this the biggest, best chat site at school. Spread the word to your friends, let me know right away if anything breaks, and don't worry about filters—if a link ever gets blocked, a new one will always go up.</p>
+      <p>Aditya isn't the owner anymore. After the old version went down, I rebuilt Grinchtaffy and spent 60+ hours fixing bugs, cleaning up the design, and adding the features people asked for. My goal is to make this the biggest chat site at school. Spread the word to your friends, classmates, and family members, let me know if any bugs appear or if something breaks, and don't worry if it ever gets blocked because a new one will probably be made.</p>
 
       <h3>Built With</h3>
       <p>Grinchtaffy LiveChat is made possible using the following platforms and services:</p>
       <ul>
         <li><strong>GitHub Pages:</strong> Web hosting for the main LiveChat app and documentation.</li>
-        <li><strong>Firebase:</strong> User accounts, authentication, and real-time syncing.</li>
         <li><strong>Cloudflare:</strong> Backend workers, security, and call connection routing.</li>
         <li><strong>GIPHY:</strong> Searchable GIFs inside the chat picker.</li>
         <li><strong>YouTube Data API:</strong> Video search, Shorts, and watch-together playback.</li>
       </ul>
 
       <h3>Friends &amp; Beta Testers</h3>
-      <p>Huge thanks to the friends and testers who helped test calls, break features, and give feedback while rebuilding the site:</p>
+      <p>I'd like to give a huge thanks to some people who were kind enough to help me test the site before it was released:</p>
       <div class="tester-grid">
         <div class="tester-card">
-          <div class="tester-name">Friend / Tester 1</div>
-          <div class="tester-role">Beta Tester</div>
+          <div class="tester-name">N/A</div>
+          <div class="tester-role">N/A</div>
         </div>
         <div class="tester-card">
-          <div class="tester-name">Friend / Tester 2</div>
-          <div class="tester-role">Beta Tester</div>
+          <div class="tester-name">N/A</div>
+          <div class="tester-role">N/A</div>
         </div>
         <div class="tester-card">
-          <div class="tester-name">Friend / Tester 3</div>
-          <div class="tester-role">Bug Hunter</div>
+          <div class="tester-name">N/A</div>
+          <div class="tester-role">N/A</div>
         </div>
         <div class="tester-card">
-          <div class="tester-name">Friend / Tester 4</div>
-          <div class="tester-role">Early Supporter</div>
+          <div class="tester-name">N/A</div>
+          <div class="tester-role">N/A</div>
         </div>
       </div>
     </section>
 
     <section id="support">
       <h2>Support &amp; Contact</h2>
-      <p>Found a glitch, have an idea for a new feature, or need help with your account? Fill out the quick form below. Clicking the button will open your email app with everything ready to send to <strong>grinchtaffytwo@gmail.com</strong> so I can reply directly to you.</p>
+      <p>Found a glitch, have an idea for a new feature, or need help with your account? Fill out the form below. Clicking the button will open your email with everything ready to send to <strong>grinchtaffytwo@gmail.com</strong> so I can reply directly to you.</p>
 
       <div class="form-group">
         <label for="topic">What do you need help with?</label>
@@ -239,13 +237,13 @@
         YouTube search requires either a shared site key or your own YouTube Data API v3 key added inside Settings under the YouTube section.</p>
       </div>
       <div class="faq-item">
-        <p><strong>My mic or camera won't connect in a call.</strong><br />
+        <p><strong>My mic or camera won't connect in a call, or calls don't work for me.</strong><br />
         Check the lock or settings icon in your browser's address bar to make sure microphone and camera permissions are allowed for the site, then refresh the page.</p>
       </div>
     </section>
 
     <footer>
-      <p>&copy; 2026 Grinchtaffy LiveChat &bull; <a href="https://github.io">Return to Chat</a> &bull; <a href="mailto:grinchtaffytwo@gmail.com">grinchtaffytwo@gmail.com</a></p>
+      <p>&copy; 2027 Grinchtaffy LiveChat &bull; <a href="https://github.io">Return to Chat</a> &bull; <a href="mailto:grinchtaffytwo@gmail.com">grinchtaffytwo@gmail.com</a></p>
     </footer>
   </main>
 
