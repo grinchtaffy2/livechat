@@ -119,7 +119,7 @@
     inited = true; emit();
     if (netDown) { const retry = setInterval(async () => { try { const j = await api('/api/me'); user = new LCUser(j.user); netDown = false; clearInterval(retry); window.LCDB.setToken(token); emit(); } catch (e) { if (e.status) { clearInterval(retry); } } }, 5000); }
     // Keep the owner id fresh for next time, and notice bans quickly.
-    api('/api/config').then(c => { try { if (c.ownerUid) localStorage.setItem(OWNER_KEY, c.ownerUid); } catch (e) {} }).catch(() => {});
+    api('/api/config').then(c => { try { if (c.ownerUid) window.LC_OWNER_UID = c.ownerUid; if (c.ownerUid) localStorage.setItem(OWNER_KEY, c.ownerUid); } catch (e) {} }).catch(() => {});
     setInterval(() => {
       if (!token || !user) return;
       api('/api/me').then(j => user && user._set(j.user)).catch(e => { if (e.status === 401 || e.status === 403) clearSession(e.status === 403 ? 'This account has been banned.' : 'You were signed out.'); });

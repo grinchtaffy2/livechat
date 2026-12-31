@@ -199,10 +199,13 @@ window.promptTimedBan = function (uid, username) {
   window.kickMember = function (groupId, uid, ban) {
     if (!ban) return originalKick(groupId, uid, ban);
     const sd = serverData[groupId] || {}, m = (sd.members || {})[uid] || {}, name = m.username || 'this member', role = getMyRole(groupId);
-    if (isAdminAccount()) return window.promptTimedBan(uid, name);            // site owner gets the checkboxes
-    if (!canServerModerate(groupId)) return alert('No permission.');
-    if (sd.owner === uid || uid === currentUser.uid) return alert("You can't ban that person.");
-    if (role !== 'owner' && role !== 'admin' && (m.role === 'admin' || livechatRoleForMember(groupId, uid)?.canModerate)) return showToast('You cannot ban admins or other moderators.');
+    const isStaff = isAdminAccount();
+    if (isStaff && currentUser.uid === window.LC_OWNER_UID) return window.promptTimedBan(uid, name);   // only the site owner gets the checkboxes
+    if (isUserAdmin(uid)) return showToast('You cannot ban a Site Admin or the Site Owner.');
+    if (!isStaff && !canServerModerate(groupId)) return alert('No permission.');
+    if ((!isStaff && sd.owner === uid) || uid === currentUser.uid || uid === window.LC_OWNER_UID) return alert("You can't ban that person.");
+    if (!isStaff && role !== 'owner' && role !== 'admin' && (m.role === 'admin' || livechatRoleForMember(groupId, uid)?.canModerate)) return showToast('You cannot ban admins or other moderators.');
+    if (!isStaff && role !== 'owner' && m.role === 'admin') return showToast('You cannot ban someone of your own rank.');
     window.promptTimedBan(uid, name);
     const box = document.getElementById('lc-punish'), q = s => box.querySelector(s);
     box.querySelectorAll('input[type=checkbox]').forEach(c => c.parentNode.remove()); q('hr').remove();
@@ -667,7 +670,7 @@ window.promptTimedBan = function (uid, username) {
     const size = el => Object.keys(((serverData || {})[idOf(el)] || {}).members || {}).length;
     const pick = document.createElement('select');
     pick.id = 'lc-server-sort';
-    pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
+    pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
     pick.value = read('lc-server-sort2', 'az');
     list.parentNode.insertBefore(pick, list);
     let drag = null;
@@ -681,17 +684,19 @@ window.promptTimedBan = function (uid, username) {
       const name = g => String((serverData[g] && serverData[g].name) || known[g] || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase();   // emoji and symbols at the start do not count
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
-      const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
+      const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), za: (a, b) => name(b).localeCompare(name(a)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
       return [...ids].sort(by[mode]);
     };
     const apply = () => { if (!(drag && drag.moving)) { delete list.dataset.lcSig; renderGroupsList(); } };   // same full rebuild a drag does
-    // Do that rebuild once by itself after your servers have loaded, and again if anything else reorders them.
-    let settled = '';
-    setInterval(() => {
-      if (drag || !rows().length || !window.lcOrderServers) return;
-      const shown = rows().map(r => r.dataset.gid), wanted = window.lcOrderServers(shown);
-      if (settled !== shown.slice().sort().join() || wanted.join() !== shown.join()) { settled = shown.slice().sort().join(); apply(); }
-    }, 1000);
+    // Rebuild once, four seconds after your servers first appear. No repeating timer.
+    let watcher = null;
+    const firstLoad = () => {
+      if (!rows().length) return false;
+      if (watcher) watcher.disconnect();
+      setTimeout(apply, 4000);
+      return true;
+    };
+    if (!firstLoad()) { watcher = new MutationObserver(firstLoad); watcher.observe(list, { childList: true }); }
     pick.onchange = () => { write('lc-server-sort2', pick.value); apply(); };
     list.addEventListener('dragstart', e => e.preventDefault(), true);
     list.addEventListener('pointerdown', e => {
