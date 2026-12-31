@@ -676,6 +676,7 @@ window.promptTimedBan = function (uid, username) {
     let drag = null;
     const rows = () => [...list.children].filter(c => c.dataset.gid && !c.classList.contains('lc-copy'));
     // The list asks for its order while it is being drawn, so nothing jumps around afterwards.
+    let lockSig = '', locked = [];
     window.lcOrderServers = ids => {
       const order = read('lc-server-order', []), mode = pick.value;
       const known = read('lc-server-names', {});
@@ -685,9 +686,12 @@ window.promptTimedBan = function (uid, username) {
       const size = g => Object.keys((serverData[g] || {}).members || {}).length;
       const rank = g => { const n = order.indexOf(g); return n < 0 ? 9999 : n; };
       const by = { custom: (a, b) => rank(a) - rank(b), az: (a, b) => name(a).localeCompare(name(b)), za: (a, b) => name(b).localeCompare(name(a)), new: (a, b) => b.localeCompare(a), old: (a, b) => a.localeCompare(b), popular: (a, b) => size(b) - size(a) };
-      return [...ids].sort(by[mode]);
+      // Once sorted, stay put until you add or leave a server, drag one, or change the sort.
+      const sig = JSON.stringify([mode, order, [...ids].sort()]);
+      if (sig !== lockSig) { lockSig = sig; locked = [...ids].sort(by[mode]); }
+      return [...locked];
     };
-    const apply = () => { if (!(drag && drag.moving)) { delete list.dataset.lcSig; renderGroupsList(); } };   // same full rebuild a drag does
+    const apply = () => { if (!(drag && drag.moving)) { lockSig = ''; delete list.dataset.lcSig; renderGroupsList(); } };   // same full rebuild a drag does
     // Rebuild once, four seconds after your servers first appear. No repeating timer.
     let watcher = null;
     const firstLoad = () => {

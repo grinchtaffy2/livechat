@@ -11231,7 +11231,7 @@ return role==='owner'||role==='admin'||!!livechatRoleForMember(groupId,currentUs
 function livechatRoleBadge(groupId, uid, baseRole) {
 
 const role=livechatRoleForMember(groupId,uid);
-if (uid===window.LC_OWNER_UID) return '<span class="role-badge lc-role-site-owner"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" fill="currentColor"><path d="M3 5.5 8.1 10 12 3l3.9 7L21 5.5 18.5 18h-13zM5.5 20h13v2h-13z"/></svg> Owner</span>';
+if (uid===window.LC_OWNER_UID) return '<span class="role-badge lc-role-site-owner"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" fill="currentColor"><path d="M3 5.5 8.1 10 12 3l3.9 7L21 5.5 18.5 18h-13zM5.5 20h13v2h-13z"/></svg> SITE OWNER</span>';
 if (adminsData[uid]===true) return '<span class="role-badge lc-role-site-admin">SITE ADMIN</span>';
 if (baseRole==='owner') return '<span class="role-badge lc-role-server-owner">SERVER OWNER</span>';
 if (baseRole==='admin') return '<span class="role-badge lc-role-server-admin">SERVER ADMIN</span>';
