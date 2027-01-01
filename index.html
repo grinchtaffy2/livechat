@@ -19861,9 +19861,6 @@ if (!data.isGroup && val && val.sender !== currentUser.uid) resetUnread(chatId);
 }
 
 function attachChatMessages(chatId, onNew) {
-// Opened before? Show that view at once (look only) until the fresh messages replace it.
-{ const box = document.getElementById('messages'), old = (window.lcChatViews ||= new Map()).get(currentUser?.uid + '|' + chatId);
-if (box && old) { box.innerHTML = '<div class="chat-load-state" style="display:contents;pointer-events:none">' + old + '</div>'; box.scrollTop = box.scrollHeight; } }
 
 const base = db.ref('chats/' + chatId);
 
@@ -19934,9 +19931,6 @@ acknowledgeDelivered(chatId, k, v);
 
 });
 } finally { lcBox.style.display = lcShow; lcBox.scrollTop = lcBox.scrollHeight; }
-const lcViews = (window.lcChatViews ||= new Map()), lcKey = currentUser?.uid + '|' + chatId;
-lcViews.delete(lcKey); if (displayItems.length) lcViews.set(lcKey, lcBox.innerHTML.replace(/ id="[^"]*"/g, ''));
-if (lcViews.size > 8) lcViews.delete(lcViews.keys().next().value);   // keep only the last 8 chats
 
 // Opening an already-focused conversation also counts as viewing it.
 
