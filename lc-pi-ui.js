@@ -671,7 +671,7 @@ window.promptTimedBan = function (uid, username) {
     const pick = document.createElement('select');
     pick.id = 'lc-server-sort';
     pick.innerHTML = '<option value="custom">Custom order</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="popular">Most members</option>';
-    pick.value = read('lc-server-sort2', 'az');
+    pick.value = read('lc-server-sort2', 'popular');
     list.parentNode.insertBefore(pick, list);
     let drag = null;
     const rows = () => [...list.children].filter(c => c.dataset.gid && !c.classList.contains('lc-copy'));
@@ -694,6 +694,13 @@ window.promptTimedBan = function (uid, username) {
       if (sig !== lockSig) { lockSig = sig; locked = [...ids].sort(by[mode]); }
       return [...locked];
     };
+    // If anything else moves a row, put it back before the screen redraws (not while you are dragging).
+    new MutationObserver(() => {
+      if (drag && drag.moving) return;
+      const now = rows(), have = now.map(r => r.dataset.gid);
+      const want = [...have].sort((a, b) => locked.indexOf(a) - locked.indexOf(b));
+      if (want.join() !== have.join()) want.forEach(g => list.appendChild(now[have.indexOf(g)]));
+    }).observe(list, { childList: true });
     const apply = () => { if (!(drag && drag.moving)) { lockSig = ''; delete list.dataset.lcSig; renderGroupsList(); } };   // same full rebuild a drag does
     // Rebuild once, four seconds after your servers first appear. No repeating timer.
     let watcher = null;
@@ -1007,7 +1014,7 @@ window.promptTimedBan = function (uid, username) {
     '.server-ctx-menu,#lc-sys-menu{background:var(--lcx-menu)!important;color:var(--lcx-text)!important;border:1px solid var(--lcx-line)!important;border-radius:14px!important}',
     '.server-ctx-menu button{color:var(--lcx-text)!important}.server-ctx-menu button:hover{background:var(--lcx-card)!important}',
     '#lc-sys-menu{position:fixed;z-index:2147483000;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.35)}#lc-sys-menu button{background:transparent!important;color:#e5484d!important;border:0;padding:9px 16px;font-weight:700}',
-    '#groups-list .role-badge,#groups-list .role-badge:is(.owner,.admin),.role-badge.admin,.role-badge.owner{background:#d97706!important;background-image:none!important;color:#fff!important}',
+    '#groups-list .role-badge:not([class*=lc-role-]),.role-badge.admin,.role-badge.owner{background:#d5a12b!important;background-image:none!important;color:#fff!important}',
     'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px var(--lcx-field) inset!important;-webkit-text-fill-color:var(--lcx-text)!important}',
     // settings pages
     '#lc-settings-body button[class*="preview"],#lc-settings-body button[class*="secondary"],#lc-settings-body audio+button{background:var(--lcx-card)!important;color:var(--lcx-text)!important;border:0!important}',
@@ -1141,7 +1148,7 @@ window.promptTimedBan = function (uid, username) {
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    '#groups-list .role-badge.owner{background:#d97706!important}#groups-list .role-badge.admin{background:#dc2626!important;color:#fff!important}',
+    '#groups-list .role-badge.owner{background:#d5a12b!important}#groups-list .role-badge.admin{background:#dc2626!important;color:#fff!important}',
     '#groups-list .server-gear,#groups-list .server-gear:hover{background:transparent!important;border:0!important;box-shadow:none!important}',
     '#sidebar input[placeholder^="Search servers"]{display:none!important}',
     // every box lights up the same way as "Search friends & servers"
