@@ -19920,6 +19920,9 @@ if (box) box.innerHTML = '<div class="chat-empty-state" style="margin:auto;color
 
 oldestLoadedMsgKey = displayItems.length ? displayItems[0][0] : null;
 
+const lcBox = document.getElementById('messages'), lcShow = lcBox.style.display;
+lcBox.style.display = 'none';
+try {
 displayItems.forEach(([k, v]) => {
 
 renderMessage(k, v);
@@ -19927,6 +19930,7 @@ renderMessage(k, v);
 acknowledgeDelivered(chatId, k, v);
 
 });
+} finally { lcBox.style.display = lcShow; lcBox.scrollTop = lcBox.scrollHeight; }
 
 // Opening an already-focused conversation also counts as viewing it.
 
@@ -48287,7 +48291,7 @@ const accept=lcAppBtn(r.requireAgree?'Agree':'Continue',async()=>{accept.disable
 
 if(r.requireAgree)buttons.append(lcAppBtn('Decline',()=>finish(false)));buttons.append(accept);d.append(buttons);d.addEventListener('cancel',e=>{e.preventDefault();finish(false);});d.addEventListener('close',()=>{if(!done){done=true;resolve(false);}},{once:true});d.showModal();});}
 
-async function lcServerEntry(gid,proceed){const seq=++lcRuleGateSeq,uid=currentUser?.uid;try{const s=(await db.ref('groups/'+gid).once('value')).val();if(!s||currentUser?.uid!==uid||seq!==lcRuleGateSeq)return;const yes=await lcCheckServerRules(gid,s);if(yes&&seq===lcRuleGateSeq&&currentUser?.uid===uid)await proceed(s);else if(!yes&&seq===lcRuleGateSeq){if(currentChatData?.groupId===gid){detachChatListeners();detachServerCallWatch();closeMobileChat();document.getElementById('messages').replaceChildren();document.getElementById('chat-area').classList.add('hidden');}showToast('Server rules not accepted. You can try again later.');}}catch(e){showToast('Could not open server: '+e.message);}}
+async function lcServerEntry(gid,proceed){const seq=++lcRuleGateSeq,uid=currentUser?.uid;try{const s=serverData[gid]?.members?serverData[gid]:(await db.ref('groups/'+gid).once('value')).val();if(!s||currentUser?.uid!==uid||seq!==lcRuleGateSeq)return;const yes=await lcCheckServerRules(gid,s);if(yes&&seq===lcRuleGateSeq&&currentUser?.uid===uid)await proceed(s);else if(!yes&&seq===lcRuleGateSeq){if(currentChatData?.groupId===gid){detachChatListeners();detachServerCallWatch();closeMobileChat();document.getElementById('messages').replaceChildren();document.getElementById('chat-area').classList.add('hidden');}showToast('Server rules not accepted. You can try again later.');}}catch(e){showToast('Could not open server: '+e.message);}}
 
 // Only the current role's usable commands, including installed apps. /help itself isn't counted.
 
@@ -49428,6 +49432,14 @@ input.group-friend-cb,input.server-invite-cb{width:18px!important;height:18px!im
 .status-dot{width:12px!important;height:12px!important;border-radius:50%!important}
 .status-dot.sleep{background:#8b5cf6!important}
 .status-dot.sleep::after{content:"\1F319"!important;position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:8px!important;line-height:1}
+</style>
+<style id="lc-tag-and-login-corners">
+/* A role tag stays in one piece; if there is no room it moves below the name. */
+.role-badge,.lc-site-role-badge,.lc-profile-server-role *{white-space:nowrap!important}
+.friend-name-area .role-badge,.m-name .role-badge,.lc-member-row .role-badge{flex:0 0 auto!important;max-width:none!important;overflow:visible!important}
+.friend-name-area,.m-name{flex-wrap:wrap!important;row-gap:2px}
+/* Sharp edge instead of the soft glow on login text boxes. */
+#auth-screen input:not([type=checkbox]):focus{box-shadow:0 0 0 1px var(--brand)!important}
 </style>
 </body>
 
