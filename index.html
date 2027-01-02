@@ -13011,7 +13011,7 @@ reset();const blob=new Blob(audioChunks,{type:recorder.mimeType||recordType||'au
 
 if(!blob.size){showToast('No audio was recorded. Check your microphone and retry.');return;}
 
-if(blob.size>6500000){showToast('Voice message too large. Record a shorter message.');return;}
+if(blob.size>1400000){showToast('Voice message is over 1.4 MB. Record a shorter one.');return;}
 
 const reader=new FileReader();reader.onload=()=>{
 
@@ -13211,9 +13211,9 @@ if (currentChatData.isGroup && amIMuted(currentChatData.groupId)) {showToast('Yo
 
 if (!base64Data) { showToast('Nothing to send.'); return; }
 
-if (typeof base64Data === 'string' && base64Data.length > 9200000) {
+if (typeof base64Data === 'string' && base64Data.length > 1950000) {
 
-alert('That ' + (mediaType === 'image' ? 'image' : 'file') + ' is too big to send here (the limit is about 6–7 MB). Try a smaller one.');
+alert('That ' + (mediaType === 'image' ? 'image' : 'file') + ' is too big to send here (the limit is 1.4 MB). Try a smaller one.');
 
 return;
 
@@ -13427,7 +13427,7 @@ return;
 
 }
 
-const MAX_FILE_MB = 6; // base64 inflates ~33%, so keep the real value under the DB's write limit
+const MAX_FILE_MB = 1.4; // base64 inflates ~33%, so keep the real value under the DB's write limit
 
 if (file.size > MAX_FILE_MB * 1024 * 1024) {
 
