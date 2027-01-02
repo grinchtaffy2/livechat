@@ -39303,9 +39303,9 @@ switch(selected){case 'account':account(body);break;case 'profiles':profiles(bod
 
 function account(parent){h(parent,'My Account');const card=box(parent);const preview=create('div','lc-account-mini');const avatar=create('div','lc-gear-avatar');paintProfileAvatar(avatar,currentUser.uid,myUsername);const name=create('div');name.append(create('strong','',publicData.displayName||myUsername),create('p','lc-muted','LiveChat account'));preview.append(avatar,name);card.append(preview);
 
-const u=box(card,'lc-settings-row');text(u,'Username',myUsername+' — used to sign in, no email required');
+const u=box(card,'lc-settings-row');text(u,'Username',myUsername+' — used to sign in, no email required');action(u,'Change Username',lcChangeUsername,'lc-secondary');
 
-const pr=box(card,'lc-settings-row');text(pr,'Display name',publicData.displayName||myUsername);action(pr,'Edit Profile',()=>{selected='profiles';renderSettings()},'lc-secondary');action(pr,'Change Username',lcChangeUsername,'lc-secondary');
+const pr=box(card,'lc-settings-row');text(pr,'Display name',publicData.displayName||myUsername);action(pr,'Edit Profile',()=>{selected='profiles';renderSettings()},'lc-secondary');
 
 const statusRow=box(card,'lc-settings-row');text(statusRow,'My status','Choose Online, Idle, Do Not Disturb, Sleeping, or Appear Offline; set a custom message.');action(statusRow,'Change status',()=>{closeSettings();if(typeof openStatusModal==='function')openStatusModal()},'lc-secondary');
 
