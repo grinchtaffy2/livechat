@@ -68,6 +68,21 @@
     emit();
   }
 
+  // Shown only when one email and password fit more than one account.
+  function pickAccount(names) {
+    return new Promise((resolve, reject) => {
+      const back = document.createElement('div');
+      back.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+      const card = back.appendChild(document.createElement('div'));
+      card.style.cssText = 'background:#fff;color:#16181d;border-radius:14px;padding:18px;width:280px;max-height:80vh;overflow:auto;text-align:center';
+      card.appendChild(document.createElement('b')).textContent = 'Which account?';
+      const add = (label, fn) => { const b = card.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = label; b.style.cssText = 'display:block;width:100%;margin:10px 0 0;padding:10px;border-radius:10px;border:1px solid #c9ced8;background:#f3f5f9;color:#16181d;cursor:pointer'; b.onclick = () => { back.remove(); fn(); }; };
+      names.forEach(n => add(n, () => resolve(n)));
+      add('Cancel', () => reject(new Error('Login cancelled.')));
+      document.body.appendChild(back);
+    });
+  }
+
   const auth = {
     get currentUser() { return user; },
     languageCode: null, useDeviceLanguage() {},
@@ -75,7 +90,8 @@
     onAuthStateChanged(cb) { listeners.add(cb); if (inited) setTimeout(() => { if (listeners.has(cb)) cb(user); }, 0); return () => listeners.delete(cb); },
     onIdTokenChanged(cb) { return auth.onAuthStateChanged(cb); },
     signInWithEmailAndPassword(identity, password) {
-      return api('/api/login', { username: identity, password, deviceId: deviceId() }).then(setSession);
+      const login = name => api('/api/login', { username: name, password, deviceId: deviceId() });
+      return login(identity).then(j => j.choose ? pickAccount(j.choose).then(login) : j).then(setSession);
     },
     signUpWithDetails(username, email, password) {
       return api('/api/signup', { username, email, password, deviceId: deviceId() }).then(setSession);

@@ -938,7 +938,7 @@ window.promptTimedBan = function (uid, username) {
   P['\uD83D\uDDBC'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-4 4 3 3-3 6 5"/>';
   P['\uD83D\uDEAA'] = '<path d="M10 4H5v16h5M14 8l5 4-5 4M19 12H9"/>';
   P['\uD83D\uDCBE'] = '<path d="M5 4h11l3 3v13H5ZM8 4v5h7M8 20v-6h8v6"/>';
-  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],.msg-system,#chat-header,.lc-classic-inside,#lc-discord-settings,#app-settings-modal,#lc-grade-side', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg';
+  const WHERE = 'button,h1,h2,h3,h4,label,[role="button"],#chat-header,.lc-classic-inside,#lc-discord-settings,#app-settings-modal,#lc-grade-side', SKIP = '.msg:not(.msg-system),.msg-container:not(.msg-system),#groups-list,#friends-list,textarea,input,option,select,script,style,svg,#admin-modal';
   const find = new RegExp('(' + Object.keys(P).join('|') + ')\uFE0F?');
   const swap = () => {
     const walker = lcTexts(document.body), found = [];

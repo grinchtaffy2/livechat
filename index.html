@@ -8113,7 +8113,7 @@ userNameCache[currentUser.uid] = myUsername;
 
 const myNameEl = document.getElementById('my-username-display');
 
-if (myNameEl) myNameEl.innerText = myUsername;
+if (myNameEl) myNameEl.innerText = (currentUser ? displayNameFor(currentUser.uid, myUsername) : myUsername);
 
 refreshMyAvatarUI();
 
@@ -8283,7 +8283,7 @@ userAvatarCache[currentUser.uid] = profile.avatar || null;
 
 const nameEl = document.getElementById('my-username-display');
 
-if (nameEl) nameEl.innerText = myUsername;
+if (nameEl) nameEl.innerText = (currentUser ? displayNameFor(currentUser.uid, myUsername) : myUsername);
 
 refreshMyAvatarUI();
 
@@ -8689,7 +8689,7 @@ if (u) { userNameCache[uid] = u; if (cb) cb(u); }
 
 const lcLiveDisplayNames=Object.create(null),lcNameWatch=new Map();
 
-function lcWatchDisplayName(uid){if(!uid||!currentUser||!db)return;const owner=currentUser.uid;const prev=lcNameWatch.get(uid);if(prev?.owner===owner)return;if(prev)prev.ref.off('value',prev.cb);const ref=db.ref('userProfiles/'+uid+'/displayName');const cb=s=>{if(currentUser?.uid!==owner)return;const v=s.val();if(lcLiveDisplayNames[uid]===v)return;lcLiveDisplayNames[uid]=v;refreshNamesEverywhere();renderFriendsList();document.querySelectorAll('[data-lc-live-profile-name]').forEach(el=>{if(el.dataset.lcLiveProfileName===uid)el.textContent=displayNameFor(uid);});};lcNameWatch.set(uid,{owner,ref,cb});ref.on('value',cb,()=>{});}
+function lcWatchDisplayName(uid){if(!uid||!currentUser||!db)return;const owner=currentUser.uid;const prev=lcNameWatch.get(uid);if(prev?.owner===owner)return;if(prev)prev.ref.off('value',prev.cb);const ref=db.ref('userProfiles/'+uid+'/displayName');const cb=s=>{if(currentUser?.uid!==owner)return;const v=s.val();if(lcLiveDisplayNames[uid]===v)return;lcLiveDisplayNames[uid]=v;refreshNamesEverywhere();renderFriendsList();if(uid===currentUser?.uid)['my-username-display','lc-dock-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=displayNameFor(uid,myUsername)});document.querySelectorAll('[data-lc-live-profile-name]').forEach(el=>{if(el.dataset.lcLiveProfileName===uid)el.textContent=displayNameFor(uid);});};lcNameWatch.set(uid,{owner,ref,cb});ref.on('value',cb,()=>{});}
 
 function displayNameFor(uid, fallback) {
 
@@ -14634,7 +14634,7 @@ const ended=await room.child('meta/status').transaction(v=>v==='ended'?undefined
 
 if(!ended.committed)return;
 
-db.ref('chats/'+gid).push({type:'system',sysKind:'call',text:icon+' Group call ended · started by '+(m.callerName||'someone')+' · lasted '+formatDuration(duration),sender:leavingUid,senderName:myUsername,timestamp:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+db.ref('chats/'+gid).push({type:'system',sysKind:'call',text:icon+' Group call ended · started by '+(m.callerName||'someone')+' · lasted '+(Math.floor(duration/3600)?Math.floor(duration/3600)+' hr ':'')+Math.floor(duration%3600/60)+' min '+Math.round(duration%60)+' sec',sender:leavingUid,senderName:myUsername,timestamp:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
 
 db.ref('callLogs').push({kind:'group',callType:m.type||'audio',startedBy:m.callerName||'',serverName:m.groupName||gid,durationSecs:duration,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
 
@@ -19232,7 +19232,7 @@ lcRenderToolsInSettings();
 
 userNameCache[restore.uid]=myUsername;
 
-document.getElementById('my-username-display').textContent=myUsername;
+document.getElementById('my-username-display').textContent=(currentUser ? displayNameFor(currentUser.uid, myUsername) : myUsername);
 
 hideImpersonationBanner();
 
@@ -29061,7 +29061,7 @@ const FAVICON_PRESETS = [
 
 { name: 'Google', url: 'https://www.google.com/favicon.ico' },
 
-{ name: 'Gmail', url: 'https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico' },
+{ name: 'Gmail', url: 'https://ssl.gstatic.com/images/branding/product/1x/gmail_2020q4_32dp.png' },
 
 
 { name: 'Google Drive', url: 'https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png' },
@@ -29770,7 +29770,7 @@ const cmd = snap.val(); if (!cmd) return;
 
 if (!gcState && !localStream) {
 
-showToast('An admin tried to change your mic/camera, but you\'re not in a call.');
+snap.ref.remove();
 
 } else {
 
@@ -30734,6 +30734,12 @@ try { db.ref('appConfig/storageBytes').transaction(v => Math.max(0, (v || 0) + d
 
 // Cheap: read the counter and render the meter. Near-zero bandwidth.
 
+function lcPiDisk(box) {
+const size = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB';
+box.textContent = 'Reading your Pi’s disk…';
+window.LCApi('/api/admin/disk').then(d => { box.innerHTML = '<p>💬 Chat database: <b>' + size(d.database) + '</b></p><p>🗄️ Free on your Pi: <b>' + size(d.free) + '</b> of ' + size(d.total) + '</p>'; })
+.catch(e => { box.textContent = '⚠️ Could not read the disk: ' + e.message; });
+}
 function loadStorageMeter() {
 
 const ownerCtl=document.getElementById('owner-turn-control'); if(ownerCtl) ownerCtl.style.display=isOwnerAccount()?'flex':'none';
@@ -30743,6 +30749,7 @@ const popBtn=document.getElementById('turn-popout-btn'); if(popBtn) popBtn.style
 syncTurnControls();
 
 const box = document.getElementById('admin-storage-body'); if (!box) return;
+if (window.LCApi) { lcPiDisk(box); loadTurnUsage(); loadGifUsage(); return; }
 
 box.innerHTML = '<p style="font-size:13px;color:#7f8c8d;">Reading usage…</p>';
 
@@ -40052,7 +40059,7 @@ function refresh(){
 
 const name=(oldName?.textContent||'').trim()||'Account';
 
-dockName.textContent=name;
+dockName.textContent=currentUser?displayNameFor(currentUser.uid,name):name;
 
 const background=oldAvatar?.style?.backgroundImage||'';
 
@@ -46443,7 +46450,7 @@ return [
 
 {title:'Settings',desc:'Use the gear near your profile to open Settings.',target:'#lc-dock-settings',fallback:'#app-settings-btn',button:'More settings',open:()=>window.livechatCloseSettings?.()},
 
-{title:'Classic Settings',desc:'Classic Settings has more options for sounds, calls, widgets and more. You find it in Settings, at the bottom of the menu.',target:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{window.livechatOpenSettings?.('account');setTimeout(()=>document.querySelector('#lc-settings-menu button[data-lc-tab="advanced"]')?.scrollIntoView({block:'nearest'}),50);if(false&&typeof appPrefs!=='undefined'&&appPrefs.classicSettingsShortcutHidden===true)window.livechatOpenSettings?.('advanced');else window.livechatCloseSettings?.();}},
+{title:'Classic Settings',desc:'Classic Settings has more options for sounds, calls, widgets and more. You find it in Settings, at the bottom of the menu.',target:'#lc-settings-menu button[data-lc-tab="advanced"]',button:'Apps & Connections',open:()=>{window.livechatOpenSettings?.('account');setTimeout(()=>document.querySelector('#lc-settings-menu button[data-lc-tab="advanced"]')?.scrollIntoView({block:'nearest'}),50);}},
 
 {title:'Apps & Connections',desc:'Use this tab to find AI, YouTube, and optional widgets.',target:'#lc-settings-menu button[data-lc-tab="apps"]',button:'Show apps',open:()=>window.livechatOpenSettings?.('account')},
 
@@ -49440,6 +49447,10 @@ input.group-friend-cb,input.server-invite-cb{width:18px!important;height:18px!im
 .friend-name-area,.m-name{flex-wrap:wrap!important;row-gap:2px}
 /* Sharp edge instead of the soft glow on login text boxes. */
 #auth-screen input:not([type=checkbox]):focus{box-shadow:0 0 0 1px var(--brand)!important}
+</style>
+<style id="lc-small-fixes">
+.unread-badge{animation:none!important}
+.ce-logo{width:max-content;margin-left:auto!important;margin-right:auto!important}
 </style>
 </body>
 
