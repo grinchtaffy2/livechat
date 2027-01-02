@@ -6,8 +6,11 @@
   const KEY = 'lc.session.v1', OWNER_KEY = 'lc.owner.v1';
   let token = null, user = null, inited = false, netDown = false;
   const listeners = new Set();
-  const store = t => { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} };
-  const load = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  // "Remember me" unticked: the login lasts only while this tab is open.
+  let keep = true;
+  const store = t => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); if (t) (keep ? localStorage : sessionStorage).setItem(KEY, t); } catch (e) {} };
+  const load = () => { try { const s = sessionStorage.getItem(KEY); if (s) { keep = false; return s; } return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const readRemember = () => { const box = document.getElementById('lc-remember'); keep = box ? box.checked : true; };
 
   // The site checks "is this the owner?" while it loads, so remember the owner's id from last time.
   try { window.LC_OWNER_UID = localStorage.getItem(OWNER_KEY) || ''; } catch (e) { window.LC_OWNER_UID = ''; }
@@ -83,6 +86,41 @@
     });
   }
 
+  function forgotPassword() {
+    const back = document.body.appendChild(document.createElement('div'));
+    back.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+    const card = back.appendChild(document.createElement('div'));
+    card.style.cssText = 'background:#fff;color:#16181d;border-radius:14px;padding:18px;width:290px;max-height:85vh;overflow:auto;text-align:center';
+    const add = (tag, props, css) => { const el = card.appendChild(Object.assign(document.createElement(tag), props)); el.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:10px 0 0;' + (css || ''); return el; };
+    const look = 'padding:10px;border-radius:10px;border:1px solid #c9ced8;background:#fff;color:#16181d';
+    add('b', { textContent: 'Reset your password' });
+    const email = add('input', { type: 'text', placeholder: 'School email' }, look);
+    const send = add('button', { type: 'button', textContent: 'Email me a code' }, look + ';cursor:pointer');
+    const code = add('input', { type: 'text', placeholder: '6-digit code', autocomplete: 'one-time-code' }, look);
+    const pass = add('input', { type: 'password', placeholder: 'New password (8+ characters)', autocomplete: 'new-password' }, look);
+    const save = add('button', { type: 'button', textContent: 'Change password' }, look + ';cursor:pointer');
+    const note = add('div', {}, 'font-size:13px');
+    add('button', { type: 'button', textContent: 'Close', onclick: () => back.remove() }, look + ';cursor:pointer');
+    send.onclick = () => api('/api/forgot', { email: email.value }).then(() => { note.textContent = 'If that email has an account, a code is on its way. It works for 15 minutes.'; }).catch(e => { note.textContent = e.message; });
+    const reset = username => api('/api/reset', { email: email.value, code: code.value, password: pass.value, username });
+    save.onclick = () => reset().then(j => j.choose ? pickAccount(j.choose).then(reset) : j)
+      .then(j => { note.textContent = 'Password changed. Log in as ' + j.username + '.'; code.value = pass.value = ''; })
+      .catch(e => { note.textContent = e.message; });
+  }
+  document.addEventListener('DOMContentLoaded', addLoginExtras);
+  function addLoginExtras() {
+    const show = document.getElementById('lc-show-pw');
+    if (!show || document.getElementById('lc-remember')) return;
+    const label = document.createElement('label'); label.className = 'lc-show-pw';
+    const box = document.createElement('input'); box.type = 'checkbox'; box.id = 'lc-remember';
+    label.append(box, ' Remember me');
+    const link = document.createElement('a'); link.href = '#'; link.textContent = 'Forgot password?';
+    link.style.cssText = 'display:block;font-size:13px;margin:0 0 10px';
+    link.onclick = e => { e.preventDefault(); forgotPassword(); };
+    show.closest('label').after(label, link);
+  }
+  if (document.readyState !== 'loading') addLoginExtras();
+
   const auth = {
     get currentUser() { return user; },
     languageCode: null, useDeviceLanguage() {},
@@ -90,10 +128,12 @@
     onAuthStateChanged(cb) { listeners.add(cb); if (inited) setTimeout(() => { if (listeners.has(cb)) cb(user); }, 0); return () => listeners.delete(cb); },
     onIdTokenChanged(cb) { return auth.onAuthStateChanged(cb); },
     signInWithEmailAndPassword(identity, password) {
+      readRemember();
       const login = name => api('/api/login', { username: name, password, deviceId: deviceId() });
       return login(identity).then(j => j.choose ? pickAccount(j.choose).then(login) : j).then(setSession);
     },
     signUpWithDetails(username, email, password) {
+      readRemember();
       return api('/api/signup', { username, email, password, deviceId: deviceId() }).then(setSession);
     },
     createUserWithEmailAndPassword: noSupport('Creating accounts this way'),
